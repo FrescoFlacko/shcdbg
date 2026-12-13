@@ -1,0 +1,1885 @@
+{
+  "schema_version": 1,
+  "target": "Hitachi SHC 5.1 Release08, Katana SDK R9",
+  "created_utc": "2026-11-11T03:44:05.164542+00:00",
+  "address_model": {
+    "architecture": "x86 32-bit little-endian host code",
+    "image_base": "0x00400000",
+    "range_convention": "start inclusive, end exclusive",
+    "rebasing": "runtime address = module runtime base + (VA - 0x00400000)",
+    "warning": "Addresses are host compiler PCs, not SH4 game addresses. Analyst names are not recovered original symbols."
+  },
+  "modules": {
+    "SHC.EXE": {
+      "path": "SHC.EXE",
+      "sha256": "707dd917024423deceba1028b40e547f8eebad7026489cf452ef5a11a00170cc",
+      "image_base": "0x00400000"
+    },
+    "SHCGEN.EXE": {
+      "path": "SHCGEN.EXE",
+      "sha256": "e06255ba7cc7cba08affb969221ecea0e6b890f8d5617cca3f1ef148262840c2",
+      "image_base": "0x00400000"
+    },
+    "SHCPEP.EXE": {
+      "path": "SHCPEP.EXE",
+      "sha256": "ef82ccced094c0f50cb4d3b126554236614154dab1968c13e29cdb957a349382",
+      "image_base": "0x00400000"
+    },
+    "SHCASM.EXE": {
+      "path": "SHCASM.EXE",
+      "sha256": "abfe28ca481d6490f1b60d00539345df239ad480b966c770dc82989f4e4274cc",
+      "image_base": "0x00400000"
+    },
+    "SHCMDL.EXE": {
+      "path": "SHCMDL.EXE",
+      "sha256": "179c1b18755e378ede7a077cf6c6d6f2313bac57fb1dd0100a5567b943b2efb8",
+      "image_base": "0x00400000"
+    },
+    "SHCPRM.EXE": {
+      "path": "SHCPRM.EXE",
+      "sha256": "e3e3ecaa73a32f81b292573617609c85d486169e1fec45b491c45d238897f05c",
+      "image_base": "0x00400000"
+    },
+    "SHCFRT.EXE": {
+      "path": "SHCFRT.EXE",
+      "sha256": "5c893d8b94b526dbfac51c87e5da5a7e60a948d92739b916289ef14a3a6f2b91",
+      "image_base": "0x00400000"
+    },
+    "SHCTIL.EXE": {
+      "path": "SHCTIL.EXE",
+      "sha256": "8c3d24c2fedcb041fffe2a32af9860176ef4edfdfc4651348f5360fcacddef6b",
+      "image_base": "0x00400000"
+    },
+    "SHCPREP.EXE": {
+      "path": "SHCPREP.EXE",
+      "sha256": "c3879d3785f06f9bba4b8afced4458c8c7f0e370b62482ef2edd8e49de18a578",
+      "image_base": "0x00400000"
+    },
+    "SHCPP.EXE": {
+      "path": "SHCPP.EXE",
+      "sha256": "67e5c9abfe179757bb98363d66e1383e2ab56f9372c24bcd9831232d448c0467",
+      "image_base": "0x00400000"
+    },
+    "SHCPPFRT.EXE": {
+      "path": "SHCPPFRT.EXE",
+      "sha256": "2fdd99819987b5ea08b8800ae88ffb0422410d832228c7e277305eb6b9923e6f",
+      "image_base": "0x00400000"
+    }
+  },
+  "entries": [
+    {
+      "module": "SHCMDL.EXE",
+      "name": "global_register_preference_init",
+      "start": "0x00403b00",
+      "end": "0x00403d0d",
+      "rva": "0x00003b00",
+      "kind": "register_allocation",
+      "summary": "Initialize color-to-physical-register preference tables and register counts.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "u32[0x43dcd8] points to integer table at 0x4331e4: [4,5,6,7,14,13,12,11,10,9,8].",
+          "u32[0x44df24]=0x4331f0: [20,21,22,23,24,25,26,27,31,30,29,28] internal FR ids.",
+          "u32[0x43dcc0]=0x4331fc is double table. u32[0x445cf0]=11 integer colors before reserved-register adjustment in 0x403d10."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCMDL/00403b00.c",
+        "listing": "decompiled/r08_SHCMDL/listing.txt"
+      },
+      "expected_start_bytes": "558bec51a1f469450053565733ffc705"
+    },
+    {
+      "module": "SHCMDL.EXE",
+      "name": "global_register_allocation_driver",
+      "start": "0x00419360",
+      "end": "0x00419574",
+      "rva": "0x00019360",
+      "kind": "register_allocation",
+      "summary": "Liveness/interference, coloring, local repair and serialization of global variable allocation.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "u32[0x456ee8] current function tree; u32[0x456994] debug/control bits.",
+          "u32[0x445ce8] allocation-node count; table of node pointers at 0x43dce0 indexed from 1.",
+          "u32[0x44df34] stage marker: 1 before graph processing, 2 before physical allocation, 3 before block allocation."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCMDL/00419360.c",
+        "listing": "decompiled/r08_SHCMDL/listing.txt"
+      },
+      "expected_start_bytes": "a194694500a9000000040f8480000000"
+    },
+    {
+      "module": "SHCMDL.EXE",
+      "name": "global_color_assign",
+      "start": "0x0041d560",
+      "end": "0x0041d9be",
+      "rva": "0x0001d560",
+      "kind": "register_allocation",
+      "summary": "Assign available positive colors to allocation nodes; reject interference, then assign negative spill colors and perform floating-register allocation.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "At 0x41d7b0: EDI=allocation node, BP=chosen positive color (not physical SH register). node+0 u16=color; +2 u16=kind; +4 u32=weight/use score; +0x10=interference list; +0x20=origin; +0x28 u16=logical register.",
+          "Interference link: +0 next, +4 other node. Integer colors 1..4 map R4..R7; 5..11 map R14..R8.",
+          "Saved-register candidate gate: for colors >=5, node+4 must be >=3, with function-attribute restrictions. Integer assignment does not directly compare R2/R3."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0041d6fa",
+          "instruction": "JL 0x0041d7b3",
+          "meaning": "Reject later integer colors when weight/use score is below 3.",
+          "expected_bytes": "0f8cb3000000"
+        },
+        {
+          "address": "0x0041d780",
+          "instruction": "JNZ 0x0041d7b3",
+          "meaning": "Reject color if an interfering node already owns it.",
+          "expected_bytes": "7531"
+        },
+        {
+          "address": "0x0041d7b0",
+          "instruction": "MOV word ptr [EDI],BP",
+          "meaning": "Commit color to node->color (MOV word ptr [EDI],BP).",
+          "expected_bytes": "66892f"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCMDL/0041d560.c",
+        "listing": "decompiled/r08_SHCMDL/listing.txt"
+      },
+      "expected_start_bytes": "83ec08a1e86e45008b15a06945005355"
+    },
+    {
+      "module": "SHCMDL.EXE",
+      "name": "global_physical_register_writer",
+      "start": "0x0041fce0",
+      "end": "0x0041ffa2",
+      "rva": "0x0001fce0",
+      "kind": "register_allocation",
+      "summary": "Resolve logical register/color to physical register, serialize .reg entries and lifetimes.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "At 0x41fe0a: SI=positive color, EDI=origin tree node; u32[0x43dcd8] is preference-table pointer.",
+          "At 0x41fe12: CX=table[SI-1], chosen integer register.",
+          "Inside this frame: [ESP+0x1c] u16=logical register, [ESP+0x1e] u16=physical register before .reg write; additional type byte is written separately. Use entry and assembly to track ESP if at other PCs."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0041fe12",
+          "instruction": "MOVZX CX,byte ptr [EDX + EAX*0x1 + -0x1]",
+          "meaning": "Map positive integer color to physical SH register.",
+          "expected_bytes": "660fb64c02ff"
+        },
+        {
+          "address": "0x0041fe18",
+          "instruction": "MOV word ptr [ESP + 0x1e],CX",
+          "meaning": "Store chosen physical register in output pair.",
+          "expected_bytes": "66894c241e"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "Captured nonempty .reg files written by SHCMDL and read by SHCGEN. .reg encodes physical ids 4..7,13,14 in the baseline probe; routine identification is static."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCMDL/0041fce0.c",
+        "listing": "decompiled/r08_SHCMDL/listing.txt"
+      },
+      "expected_start_bytes": "83ec1456e8c7020000a1e86e4500be01"
+    },
+    {
+      "module": "SHCGEN.EXE",
+      "name": "temporary_gpr_select",
+      "start": "0x00413f60",
+      "end": "0x0041416c",
+      "rva": "0x00013f60",
+      "kind": "register_allocation",
+      "summary": "Choose a temporary GPR using exclusion masks, a rank classifier and cache-age tie-breaking.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] u16=forbidden mask; [ESP+8] u16=preferred/free-to-use mask; [ESP+12] low byte=low-register forward-order selector."
+        ],
+        "at_decision": [
+          "At 0x41404e: ESI=current candidate, [ESP+0x28] effective forbidden mask, [ESP+0x2c] second mask, [ESP+0x30] selector, EBP=scan step.",
+          "At 0x414064: AX=rank from 0x414510; EDI=candidate. Rank 0 wins immediately.",
+          "At 0x4140c6: EDX=old cached timestamp, ESI=current timestamp, EDI=candidate; JBE preserves old candidate when old_age<=new_age.",
+          "At 0x41412a: BX=winner; returns signed AX (or -1). Writes u16[0x468228]|=1<<winner and u8[0x468178]=winner; calls 0x417e60 to evict cached value.",
+          "Effective forbidden mask ORs u16[0x4686f6]&0xfff0 and sign-extended u8[0x4691c5]. Cache base=0x4681a0, stride=0x18, only R0..R3 are cached."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x00413ff6",
+          "instruction": "JNZ 0x00414001",
+          "meaning": "Selector==1 uses R0..R3 ascending in second pass; otherwise R3..R0 descending. Special mode at u32[0x4686c0] overrides.",
+          "expected_bytes": "7509"
+        },
+        {
+          "address": "0x0041404e",
+          "instruction": "JNZ 0x004140cb",
+          "meaning": "Skip forbidden candidate.",
+          "expected_bytes": "757b"
+        },
+        {
+          "address": "0x00414067",
+          "instruction": "JNZ 0x0041406f",
+          "meaning": "Rank 0 commits immediately; nonzero ranks retained as fallback.",
+          "expected_bytes": "7506"
+        },
+        {
+          "address": "0x004140c6",
+          "instruction": "JBE 0x004140cb",
+          "meaning": "For rank 1/4/5, retain older cached value; equal ages keep first encountered.",
+          "expected_bytes": "7603"
+        },
+        {
+          "address": "0x0041412a",
+          "instruction": "MOV ESI,0x1",
+          "meaning": "Winner commit path.",
+          "expected_bytes": "be01000000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCGEN/00413f60.c",
+        "listing": "decompiled/r08_SHCGEN/listing.txt"
+      },
+      "expected_start_bytes": "83ec1466a1f686460083caff660fbe0d"
+    },
+    {
+      "module": "SHCGEN.EXE",
+      "name": "temporary_gpr_candidate_rank",
+      "start": "0x00414510",
+      "end": "0x004145b1",
+      "rva": "0x00014510",
+      "kind": "register_allocation",
+      "summary": "Classify candidate: 0 immediate, 1 preferred cached, 2/3 uncached low, 4/5 cached low, 6 higher-register fallback.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] s16=register index; [ESP+8] u16=second mask; [ESP+12] pointer=cache array."
+        ],
+        "at_decision": [
+          "Cache entry=base+index*0x18: +0 identity/value, +4 auxiliary/expression, +8 type, +9 flags (0x40 constant cache), +0xc age, +0x10/+0x14 lifetime lists.",
+          "For mask bit set: rank 1 if index<4 and occupied else 0. With bit clear: rank 6 if index>3; else 2 empty or 4 occupied, +1 if last selected register or avoided-low-register mask.",
+          "Last-selected u8[0x468178]; low avoidance mask u16[0x468194]; FR cache base 0x4691e0 adds 0x10 to register id."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x00414528",
+          "instruction": "JZ 0x00414552",
+          "meaning": "Second-mask bit distinguishes immediate/preferred candidates from fallback ranks.",
+          "expected_bytes": "7428"
+        },
+        {
+          "address": "0x00414556",
+          "instruction": "JLE 0x00414560",
+          "meaning": "Higher indices without preferred bit return rank 6.",
+          "expected_bytes": "7e08"
+        },
+        {
+          "address": "0x00414598",
+          "instruction": "JZ 0x004145ad",
+          "meaning": "Penalty when candidate equals last selected register.",
+          "expected_bytes": "7413"
+        },
+        {
+          "address": "0x004145ab",
+          "instruction": "JZ 0x004145ae",
+          "meaning": "Penalty when integer low-register avoidance bit is set.",
+          "expected_bytes": "7401"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCGEN/00414510.c",
+        "listing": "decompiled/r08_SHCGEN/listing.txt"
+      },
+      "expected_start_bytes": "668b442404560fbf54240c0fbfc8be01"
+    },
+    {
+      "module": "SHCGEN.EXE",
+      "name": "temporary_fpr_select",
+      "start": "0x00414170",
+      "end": "0x0041431f",
+      "rva": "0x00014170",
+      "kind": "register_allocation",
+      "summary": "FR counterpart to temporary GPR selection.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] u16=forbidden mask; [ESP+8] u16=second mask."
+        ],
+        "at_decision": [
+          "First scans internal ids 20..31, then 19..16 descending. Uses 0x4691e0 cache, stride 0x18. Returns AX internal physical id; ids16..31 mean FR0..FR15.",
+          "Analogous double-pair allocator starts 0x414320; not mapped in depth."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCGEN/00414170.c",
+        "listing": "decompiled/r08_SHCGEN/listing.txt"
+      },
+      "expected_start_bytes": "83ec1466a1908146008b4c241824f053"
+    },
+    {
+      "module": "SHCGEN.EXE",
+      "name": "constant_register_cache_reuse",
+      "start": "0x004180d0",
+      "end": "0x00418215",
+      "rva": "0x000180d0",
+      "kind": "register_allocation",
+      "summary": "Reuse cached constant/expression in a low GPR/FR instead of allocating a fresh temporary.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] operand pointer; [ESP+8] low byte=type."
+        ],
+        "at_decision": [
+          "Operand+0 kind low5; +4 constant; +8 expression.",
+          "Integer cache 0x4681a0 is searched R0..R3 ascending. Constant flag entry+9 bit0x40; value and expression must compare equal.",
+          "Returns AX=id or -1; sets u32[0x4686ec]=1 on reuse."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCGEN/004180d0.c",
+        "listing": "decompiled/r08_SHCGEN/listing.txt"
+      },
+      "expected_start_bytes": "5556578b7c24108a07241f3c070f85fa"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "delay_slot_pass",
+      "start": "0x0040f140",
+      "end": "0x0040f5fd",
+      "rva": "0x0000f140",
+      "kind": "delay_slot",
+      "summary": "Visit branch/call/exit records; try backward candidate filler, then forward/common-join filler for unfilled conditional branches.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] pointer to head node block."
+        ],
+        "at_decision": [
+          "Node block +8=function/unit next link, +0xc=next chunk; instruction array at +0x10, 15 records/chunk, each 0x1c bytes.",
+          "Backward filler 0x40fab0; forward filler 0x410980. Retain candidate source direction in trace because a400 is checked only on the backward path.",
+          "Current frame/header table ptr u32[0x4290d0], index u16[0x42900c], stride 0x7c; options ptr u32[0x4291ec]."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/0040f140.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "8b44240483ec0885c0538bd80f84a604"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "backward_delay_candidate",
+      "start": "0x0040fab0",
+      "end": "0x00410520",
+      "rva": "0x0000fab0",
+      "kind": "delay_slot",
+      "summary": "Walk backward from branch/compare through candidate instructions, build read/write masks and accept independent candidates.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] node block; [ESP+8] candidate instruction record."
+        ],
+        "at_decision": [
+          "At 0x410281/0x410432: ESI=candidate; at 0x410432 current masks have been filled and normal dependency test has passed.",
+          "Options=u32[u32[0x4291ec]+0x13c]. bit0x400 enables R0-copy workaround.",
+          "0x410432..0x410481 tests op0x40 (MOV), both operands kind1, destination register0; also op0x28 (stack address) destination0.",
+          "At 0x4104af: EAX=next conditional branch record (op0x25/0x26), if nonzero jumps to failure exit. Otherwise selection still allowed.",
+          "0x4104b9 acceptance sets candidate+1 bit0x40: instruction selected for delayed slot. Result AL=1 on success."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0041028b",
+          "instruction": "JNZ 0x0041029f",
+          "meaning": "Dependency result AL!=1 skips immediate acceptance and continues backward.",
+          "expected_bytes": "7512"
+        },
+        {
+          "address": "0x00410440",
+          "instruction": "JZ 0x004104b5",
+          "meaning": "a400 clear skips workaround.",
+          "expected_bytes": "7473"
+        },
+        {
+          "address": "0x00410466",
+          "instruction": "JZ 0x00410481",
+          "meaning": "Recognize MOV register -> R0 candidate.",
+          "expected_bytes": "7419"
+        },
+        {
+          "address": "0x004104b1",
+          "instruction": "JNZ 0x00410519",
+          "meaning": "When a conditional branch follows, refuse workaround candidate.",
+          "expected_bytes": "7566"
+        },
+        {
+          "address": "0x004104c0",
+          "instruction": "MOV byte ptr [ESI + 0x1],AL",
+          "meaning": "Commit candidate delay flag in record+1.",
+          "expected_bytes": "884601"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/0040fab0.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "r10_lead": {
+        "module": "SHCPEP.EXE",
+        "function": "0x00416cd0",
+        "decision_range": [
+          "0x004173c5",
+          "0x0041743a"
+        ],
+        "method": "matched opcode/operand tests, masks, acceptance write and conditional-branch lookahead"
+      },
+      "expected_start_bytes": "5355568b74241433ed32db3bf5570f84"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "delay_dependency_test",
+      "start": "0x00410620",
+      "end": "0x00410665",
+      "rva": "0x00010620",
+      "kind": "delay_slot",
+      "summary": "Accept only if candidate and crossed instructions have no read/write conflicts.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "Candidate modified masks u32[0x42a200],u32[0x42a204]; candidate referenced-or-modified masks u32[0x429000],u32[0x429004].",
+          "Crossed modified masks u32[0x42a228],u32[0x42a22c]; crossed referenced-or-modified masks u32[0x42a230],u32[0x42a234].",
+          "AL=1 iff crossed_access&candidate_modified ==0 and crossed_modified&candidate_access ==0 in both words. Access masks include modifications, so WAW conflicts are also blocked.",
+          "R0..R15 bits come from table 0x427744; additional bits describe FR/control/memory/T/PR. Decode all by reading that table; do not assume SH register number equals high-word bit position."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/00410620.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "8b0d30a242008b1500a2420032c085d1"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "forward_join_delay_candidate",
+      "start": "0x00410980",
+      "end": "0x00410dad",
+      "rva": "0x00010980",
+      "kind": "delay_slot",
+      "summary": "Take common-join successor instruction for a conditional branch when it commutes with both predecessor paths.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] node block; [ESP+8] conditional branch record."
+        ],
+        "at_decision": [
+          "Record op must be0x25/0x26 and label expression must exist. Tracks join/reference counts via symbol table.",
+          "Runs 0x40c990 and 0x410620 on candidate and both crossed paths. No a400 option test in this routine.",
+          "Marks record delay bit, moves selected instruction and fixes node/label structure. See decompiled source for path-specific locals."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/00410980.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "a04c90420083ec0ca802740d68ac7242"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "return_slot_admission",
+      "start": "0x0040f8c0",
+      "end": "0x0040f92e",
+      "rva": "0x0000f8c0",
+      "kind": "delay_slot",
+      "summary": "Disallow body slot on exits that already need frame adjustment/PR pop/saved-register work.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] branch/exit instruction record."
+        ],
+        "at_decision": [
+          "Frame entry=u32[0x4290d0]+u16[0x42900c]*0x7c. +0 frame bytes, +4 GPR-save mask, +6 FPR-save mask, +0xa frame flags, +0x10 frame amount, +0x17 special-save bits, +0x24 additional frame amount.",
+          "Calls saved-register/pop counter0x40f930. Returns EAX=1 if body instruction can fill ordinary exit slot, else0 or exit-specific count."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/0040f8c0.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "56e86a0000008b54240833c98a0a83e9"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "scheduler_dispatch",
+      "start": "0x0040c750",
+      "end": "0x0040ce94",
+      "rva": "0x0000c750",
+      "kind": "scheduling",
+      "summary": "Select no scheduling, legacy scheduler, or SH-4 scheduler, and expand pseudo instructions.",
+      "how_to_read_state": {
+        "at_entry": [
+          "Actual callers push [ESP+4]=output record pointer, [ESP+8]=raw-read flag. ECX is an unused compiler artifact in Ghidra thiscall guess; do not supply a this pointer."
+        ],
+        "at_decision": [
+          "Options ptr u32[0x4442f0]: +4 u16 optimization, +0x18 u16 CPU (4=SH4), +0x13c u32 extra=a bits.",
+          "Section index u16[0x444338] must be0 for scheduling. Raw-read flag1 bypasses reentry while filling scheduler windows.",
+          "SH4 calls0x41c310/0x41c5c0. Non-SH4 optimized path calls0x41ad90/0x41acd0."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0040c826",
+          "instruction": "JNZ 0x0040c89c",
+          "meaning": "Extra bit1 bypasses scheduler.",
+          "expected_bytes": "7574"
+        },
+        {
+          "address": "0x0040c82c",
+          "instruction": "JNZ 0x0040c89c",
+          "meaning": "CPU !=4 bypasses SH4 path here (legacy path handled above).",
+          "expected_bytes": "756e"
+        },
+        {
+          "address": "0x0040c86a",
+          "instruction": "CALL 0x0041c310",
+          "meaning": "Call SH4 window reader/scheduler.",
+          "expected_bytes": "e8a1fa0000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "choices a0 vs a1: .reg/.sua/.sub byte-identical, final instruction order differs. a400 vs a401 also keeps intermediates identical and changes final order."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0040c750.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "518b44240c535533db56573bc3bf0100"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "sh4_schedule_window",
+      "start": "0x0041c310",
+      "end": "0x0041c5bc",
+      "rva": "0x0001c310",
+      "kind": "scheduling",
+      "summary": "Collect at most32 independent-window records; stop at control transfers, labels, opaque ops, stack adjustment or barrier flag.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] output record pointer."
+        ],
+        "at_decision": [
+          "Window base0x445d80, stride0xe8; u32[0x442e04] index/last index (phase-dependent).",
+          "barrier record+1 bit0x80 forces window end. +0x1c later holds scheduled output ordinal.",
+          "Calls0x41c810 to classify/build dependencies/issue, then0x41c5c0 sorts by ordinal and returns records."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041c310.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "8b0d042e44005355565733dba1844244"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "sh4_schedule_attributes",
+      "start": "0x0041e020",
+      "end": "0x00422012",
+      "rva": "0x0001e020",
+      "kind": "scheduling",
+      "summary": "Translate each opcode/address mode into explicit register read/write lists, latency and issue-unit class.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "u8[0x447a84]=current window index. rec=0x445d80+index*0xe8.",
+          "rec+0x22 read count; +0x23 write count; +0x24 read ids[24]; +0x3c write ids[24]; +0x54 latency; +0x55 issue class; +0x60/+0xa0 annotation strings.",
+          "Internal helper0x422020 adds read id(s);0x422120 adds write id(s);0x422220 commits latency/unit metadata.",
+          "This table-driven function spans many opcode cases; exact per-op timing is retained in decompilation, not fully summarized."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041e020.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "81eca8000000b8303030305355898424"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "sh4_schedule_dependencies",
+      "start": "0x0041c870",
+      "end": "0x0041ceb5",
+      "rva": "0x0001c870",
+      "kind": "scheduling",
+      "summary": "Construct flow/anti/output/ambiguous-memory dependency masks and critical-path scores.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "Window stride0xe8: +0xc4 flow-child bits,+0xc8 flow-parent bits; +0xd0 anti-child,+0xd4 anti-parent; +0xdc output/ambiguous-child,+0xe0 output/ambiguous-parent.",
+          "Per-node +0x5c u32 is scheduling priority used to sort ready candidates descending. Comparator0x41c280 compares ready_entry+4 descending (signed); output comparator0x41c2e0 compares window_record+0x1c ascending. Both return0 on ties; stability not established.",
+          "Memory alias helper0x41cec0 compares annotated address forms through0x41d640; exact complete alias model not recovered."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041c870.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "8b15042e440083ec08535532db5685d2"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "sh4_issue_select",
+      "start": "0x0041dab0",
+      "end": "0x0041de98",
+      "rva": "0x0001dab0",
+      "kind": "scheduling",
+      "summary": "Prioritize by critical-path score, choose first dependency-ready instruction and compatible second issue instruction, record final ordinal.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "Ready array0x43ede0, stride0xc: +0 issued flag,+1 original index,+4 priority,+8 cycle issued.",
+          "Window0x445d80 stride0xe8: +0x1c ordinal,+0x1d issued,+0x54 result latency,+0x55 issue class.",
+          "At0x41dc89 first selected index=EBP&0xff. At0x41dde4 first index=[ESP+0x18]&0xff, second=EDI.",
+          "At0x41de0d second selected index=u8[ESP+0x1c]. Current cycle u32[ESP+0x14], next ordinal u8[ESP+0x13], per-node countdown u8[ESP+0x20+idx]. These offsets apply inside this function after prologue.",
+          "u32[0x442e04] last window index; loops stop at cycle200 (0x41de67). This cap is present in R08; do not transfer R10 unlimited-loop assumptions."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0041dc69",
+          "instruction": "JGE 0x0041dc89",
+          "meaning": "All dependency gates passed: first issue accepts at0x41dc89.",
+          "expected_bytes": "7d1e"
+        },
+        {
+          "address": "0x0041dc6d",
+          "instruction": "MOV AL,byte ptr [ESP + 0x12]",
+          "meaning": "Common first-candidate rejection/next candidate site.",
+          "expected_bytes": "8a442412"
+        },
+        {
+          "address": "0x0041ddee",
+          "instruction": "JZ 0x0041de0d",
+          "meaning": "Pair helper result0 accepts second issue candidate at0x41de0d.",
+          "expected_bytes": "741d"
+        },
+        {
+          "address": "0x0041ddf0",
+          "instruction": "MOV AL,byte ptr [ESP + 0x12]",
+          "meaning": "Common second-candidate rejection/next site.",
+          "expected_bytes": "8a442412"
+        },
+        {
+          "address": "0x0041de67",
+          "instruction": "CMP EAX,0xc8",
+          "meaning": "Compare cycle counter against200.",
+          "expected_bytes": "3dc8000000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "a1 disables this SH4 scheduling path and changes independent setup and load ordering; no breakpoint trace taken."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041dab0.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "83ec305355568b35042e440032d25785"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "sh4_pair_compatibility",
+      "start": "0x0041dea0",
+      "end": "0x0041df16",
+      "rva": "0x0001dea0",
+      "kind": "scheduling",
+      "summary": "Reject second-issue pairs that use incompatible issue-unit classes.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] first original node index; [ESP+8] second original node index."
+        ],
+        "at_decision": [
+          "Classes=u8[0x445d80+idx*0xe8+0x55]. EAX=0 compatible; EAX=0xff incompatible.",
+          "Class4 in either slot rejected; first class5 rejected; class1+1,6+(5 or6),2+2 rejected; pairs both in7..21 rejected. These are internal classes, not SH register ids."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041dea0.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "8b4424048d0cc5000000002bc88d1488"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "legacy_memory_alignment_gate",
+      "start": "0x0041bc00",
+      "end": "0x0041bda5",
+      "rva": "0x0001bc00",
+      "kind": "scheduling",
+      "summary": "Legacy scheduler candidate gate biases memory instructions to compiler PC count0 mod4.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] index into legacy table0x444340 stride0x34."
+        ],
+        "at_decision": [
+          "Count u8[0x44327c]; memory classifier0x41bb70.",
+          "The SH4 selector bypasses this legacy path. Useful as transferred prior-art lead, but use SH4 window/issue breakpoints for -cpu=sh4."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0041bc00.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "r10_lead": {
+        "module": "SHCASM.EXE",
+        "start": "0x00409930",
+        "method": "matched dependency mask and modulo4 memory-class gate"
+      },
+      "expected_start_bytes": "568b7424088d04768d0486c1e0028b88"
+    },
+    {
+      "module": "SHCGEN.EXE",
+      "name": "unoptimized_pool_plan",
+      "start": "0x00401730",
+      "end": "0x0040237a",
+      "rva": "0x00001730",
+      "kind": "literal_pool",
+      "summary": "Estimate instruction/literal footprint and select pool-flush opportunities when SHCPEP is skipped.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] IR instruction record; [ESP+8] form/size output stream."
+        ],
+        "at_decision": [
+          "Globals0x45f1bc pending literal bytes;0x45f1c0 code bytes since last opportunity;0x45f1c4 carried literal reservation;0x45f1c8 carried code distance;0x45f1cc short-range flag;0x45f1cd new short-range literal.",
+          "Halfword/long hash sets0x469280/0x4696c0, stack-expression set0x4694a0.",
+          "At0x401b42 EDX=sum compared to0x3cc for long-only range; another arm uses0x1ce for short-range pool.",
+          "Returns signed AX reservation size; writes boundary decisions to form stream. Does not print .DATA."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x00401b48",
+          "instruction": "JLE 0x00401ecc",
+          "meaning": "Long-range sum <=0x3cc keeps pending pool; greater forces opportunity/reservation.",
+          "expected_bytes": "0f8e7e030000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "optimize0 trace skips SHCPEP and SHCGEN writes .ofa/.lit; optimized trace has SHCPEP write .ofb/.lit instead."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCGEN/00401730.c",
+        "listing": "decompiled/r08_SHCGEN/listing.txt"
+      },
+      "expected_start_bytes": "83ec0c5355568b74241c33db33ed8a06"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "optimized_pool_plan",
+      "start": "0x004025a0",
+      "end": "0x004038ed",
+      "rva": "0x000025a0",
+      "kind": "literal_pool",
+      "summary": "Recompute literal/code spans after peephole and slot filling; choose pool opportunities and force inserted branch-around pools when necessary.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] instruction record; [ESP+8] form/size output stream."
+        ],
+        "at_decision": [
+          "Globals0x428b2c pending literal bytes;0x428b30 code span;0x428b34 carried literal reservation;0x428b38 carried distance;0x428b3c short-range mode;0x428b3d new short-range item;0x428b40 pending forced boundary.",
+          "Hash sets0x42a260 halfwords,0x42a6a0 longs,0x42a480 stack expressions.",
+          "Inside routine EDI=record. At0x402d77 ECX=current span+literal sum; at0x402e6f ECX=same short-range sum.",
+          "At0x402fc8 EBX=total span including carried distance and current instruction; ESI=limit0x3cc or0x1ce.",
+          "Returns AX=0 or pool reservation+2. Caller0x4143b0 may invoke0x414e90 to emit branch-around pool. Decisions written to .ofb."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x00402d7d",
+          "instruction": "JLE 0x004030c3",
+          "meaning": "Long-range sum <=0x3cc postpones flush.",
+          "expected_bytes": "0f8e40030000"
+        },
+        {
+          "address": "0x00402e75",
+          "instruction": "JLE 0x004030c3",
+          "meaning": "Short-range sum <=0x1ce postpones flush.",
+          "expected_bytes": "0f8e48020000"
+        },
+        {
+          "address": "0x00402fca",
+          "instruction": "JG 0x00403018",
+          "meaning": "At a branch/return opportunity, total>limit selects a new flush boundary.",
+          "expected_bytes": "7f4c"
+        },
+        {
+          "address": "0x00402fd3",
+          "instruction": "JZ 0x00403018",
+          "meaning": "Pending forced boundary also selects flush.",
+          "expected_bytes": "7443"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "35-function pools probe produces mid-unit pools; baseline four-function probe shares one pool. Compiler-phase capture confirms SHCPEP writes .ofb/.lit."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/004025a0.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "83ec0c535556578b7c242033ed896c24"
+    },
+    {
+      "module": "SHCPEP.EXE",
+      "name": "insert_branch_around_pool",
+      "start": "0x00414e90",
+      "end": "0x0041505a",
+      "rva": "0x00014e90",
+      "kind": "literal_pool",
+      "summary": "Build BRA record and continuation label when a required pool cannot follow existing control transfer.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] current record; [ESP+8] s16=pool reservation; [ESP+12] label/address metadata."
+        ],
+        "at_decision": [
+          "Creates internal BRA op0x92 and label op0x18; updates u32[0x4291dc] running estimated code position.",
+          "Synthetic records are serialized to .sub; pool bytes themselves are emitted later by SHCASM."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCPEP/00414e90.c",
+        "listing": "decompiled/r08_SHCPEP/listing.txt"
+      },
+      "expected_start_bytes": "83ec308b0d44904200a1409042008b15"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "constant_width_and_pool_select",
+      "start": "0x004145b0",
+      "end": "0x00414a31",
+      "rva": "0x000145b0",
+      "kind": "literal_pool",
+      "summary": "Expand MOVI: use immediate when possible, else halfword or longword literal; intern in appropriate list and form PC-relative load.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] pseudo MOVI instruction record."
+        ],
+        "at_decision": [
+          "ESI=record. Source operand=u32[ESI+0x14]; +4 signed value, +8 expression. Destination operand=u32[ESI+0x18], +1 physical register.",
+          "No expression and -128..127 => immediate. No expression and -32768..32767 => word pool. Other symbol classification also permits a word. Else long pool.",
+          "Lists0x447cc0 word,0x447ee0 long. Extra0x1000 may synthesize small constants instead of word pool. Current pool label u16[0x442e08]."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x004145da",
+          "instruction": "JLE 0x004145ee",
+          "meaning": "Fits signed byte: immediate MOV path.",
+          "expected_bytes": "7e12"
+        },
+        {
+          "address": "0x0041472a",
+          "instruction": "JLE 0x0041475e",
+          "meaning": "Fits signed halfword: word/synthesis path.",
+          "expected_bytes": "7e32"
+        },
+        {
+          "address": "0x00414750",
+          "instruction": "JZ 0x0041475e",
+          "meaning": "Symbol classifier permits word literal.",
+          "expected_bytes": "740c"
+        },
+        {
+          "address": "0x00414754",
+          "instruction": "MOV EDI,0x447ee0",
+          "meaning": "Select long pool descriptor0x447ee0.",
+          "expected_bytes": "bfe07e4400"
+        },
+        {
+          "address": "0x0041476d",
+          "instruction": "JZ 0x004147f5",
+          "meaning": "Extra0x1000 clear selects word pool rather than synthesis.",
+          "expected_bytes": "0f8482000000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "Baseline poolprobe/second emit MOV.W for0x1234/0x5678 and .DATA.W before long symbolic/32-bit entries."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/004145b0.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "5153568b742410578a5e018b4614c0eb"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "literal_lookup_deduplicate",
+      "start": "0x00409320",
+      "end": "0x004093c1",
+      "rva": "0x00009320",
+      "kind": "literal_pool",
+      "summary": "Hash value plus expression ids modulo127 and search equal literal; reuse entry and increment reference count.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] pool descriptor; [ESP+8] value; [ESP+12] expression list; [ESP+16] flags byte."
+        ],
+        "at_decision": [
+          "Descriptor+0 first,+4 last,+8 count,+0xc bucket[127]. Hash chain entry+4, emission chain entry+0.",
+          "Returns EAX=1 if reused,0 if missing. u32[0x447cac]=entry id. Entry+0xc u16 refcount increments; equality helper0x4093d0."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00409320.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "538b5c240c5556578b7c241c33ed8bc3"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "literal_append_in_first_use_order",
+      "start": "0x00409510",
+      "end": "0x00409629",
+      "rva": "0x00009510",
+      "kind": "literal_pool",
+      "summary": "Allocate and append unseen literal to emission list and bucket chain.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] pool descriptor; [ESP+8] value; [ESP+12] expression; [ESP+16] flags byte."
+        ],
+        "at_decision": [
+          "At0x409604 EDX=descriptor, EBX=new entry; zero head creates first entry, otherwise append to previous tail.",
+          "Entry size0x18: +0 emit-next,+4 hash-next,+8 u32 value,+0xc u16 reference count,+0xe flags,+0x10 id,+0x14 expression chain.",
+          "Global u32[0x43ef8c] increasing literal identity; u32[0x447cac] last selected id. Hash bucket order does not define output order."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x00409604",
+          "instruction": "JNZ 0x00409616",
+          "meaning": "Empty-list vs append decision.",
+          "expected_bytes": "7510"
+        },
+        {
+          "address": "0x0040961b",
+          "instruction": "MOV dword ptr [EAX],EBX",
+          "meaning": "Append new entry to previous emission tail.",
+          "expected_bytes": "8918"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "Baseline shared pool emits globals aa,bb,g in first-use order and repeated aa/bb loads reuse those same slots; constants from later functions append within their width class."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00409510.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "53568b742410578b7c24188bc685ff8b"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "literal_pool_writer",
+      "start": "0x00409870",
+      "end": "0x00409b3c",
+      "rva": "0x00009870",
+      "kind": "literal_pool",
+      "summary": "Emit pool label, halfwords in insertion order, optional two-byte pad, then longwords in insertion order; clear lists.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "u32[0x447cc0]=word-list head;u32[0x447cc4]=tail;u32[0x447cc8]=count. Long list0x447ee0/+4/+8.",
+          "u32[0x442de0]=current code-position count. u16[0x442e08]=pool label; u16[0x444338]=section index; per-section count pointer=u32[0x432e64+section*4].",
+          "At0x409976 ESI=word entry; at0x409b12 ESI=long entry. Record fields as literal_append entry.",
+          "0x40998c skips padding if no longs. 0x4099a5 skips padding if count mod4=0. Otherwise exactly .RES.W1 before longs, after any words.",
+          "Writer0x409b40 takes value/expression/widthcode(1 word,2 long). No .ALIGN4 emitted here."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0040998c",
+          "instruction": "JZ 0x00409ab1",
+          "meaning": "No long list: no long-alignment pad.",
+          "expected_bytes": "0f841f010000"
+        },
+        {
+          "address": "0x004099a5",
+          "instruction": "JZ 0x00409ab1",
+          "meaning": "If current count mod4==0 skip two-byte reservation.",
+          "expected_bytes": "0f8406010000"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "Baseline .src has both halfword values first and long entries after. choices a400 adds three NOPs, changing PC parity; pool gains .RES.W1 and all long offsets shift by2."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00409870.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "r10_lead": {
+        "module": "SHCASM.EXE",
+        "start": "0x00417780",
+        "method": "matched both list walks, pad branch, directive writers and list reset; R08 adds debug-location bookkeeping"
+      },
+      "expected_start_bytes": "510fbf05082e44005356575033ffe82d"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "table_after_pool_padding",
+      "start": "0x0040fa90",
+      "end": "0x0040fca3",
+      "rva": "0x0000fa90",
+      "kind": "literal_pool",
+      "summary": "Align subsequent switch-table data on required boundary and print its label.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] unused metadata; [ESP+8] s16 table label; [ESP+12] mode; [ESP+16] metadata (R08 extra argument)."
+        ],
+        "at_decision": [
+          "u32[0x442de0] current count. For mode0 or nonzero options CPU field+0x18, pad to4-byte boundary when necessary.",
+          "This is the R08 counterpart of the prior-art second padding block, separate from ordinary literal writer."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0040fa90.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "r10_lead": {
+        "module": "SHCASM.EXE",
+        "start": "0x0040a8b0",
+        "method": "same conditional modulo4 pad and table-label output; R08 calls child with extra argument"
+      },
+      "expected_start_bytes": "a1f042440083ec0c668b481253555657"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "pool_realized_size_relaxation",
+      "start": "0x00409ee0",
+      "end": "0x0040a1fc",
+      "rva": "0x00009ee0",
+      "kind": "literal_pool",
+      "summary": "Recalculate realized pool bytes and alignment during form sizing/relaxation passes.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] form record; [ESP+8] sizing pass0/1."
+        ],
+        "at_decision": [
+          "Form +0x18 s16 reserved pool bytes,+5 instruction size,+8 position; lists first-pass0x447cc0/0x447ee0, later0x444b20/0x447aa0.",
+          "Options extra0x800 reserves pool32 alignment; +0x14b align16. Updates size/distance corrections0x442df0/0x442df8 and pool-label halfword/long base positions."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "pools a800 changes pool positions and prints .ALIGN32 around pool regions; baseline does not."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00409ee0.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "5556578b7c241033ed668b4718663bc5"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "pool_flush_dispatch",
+      "start": "0x0040c110",
+      "end": "0x0040c6ff",
+      "rva": "0x0000c110",
+      "kind": "literal_pool",
+      "summary": "Final record writer: flush accumulated pool when realized record flags demand it.",
+      "how_to_read_state": {
+        "at_entry": [],
+        "at_decision": [
+          "At0x40c4e7 current instruction record lives at ESP+0x10; byte at ESP+0x11 bit0x10 is pool-after flag (not delay bit0x40).",
+          "Word and long counts0x447cc8/0x447ee8 checked before call0x409870.",
+          "After a delayed control transfer, this occurs after emitting the stored slot record at0x445d40, so data cannot occupy the delay slot."
+        ]
+      },
+      "decision_points": [
+        {
+          "address": "0x0040c4ec",
+          "instruction": "JZ 0x0040c507",
+          "meaning": "No pool-after flag: skip flush.",
+          "expected_bytes": "7419"
+        },
+        {
+          "address": "0x0040c4fc",
+          "instruction": "JZ 0x0040c507",
+          "meaning": "No queued word or long literals: skip flush.",
+          "expected_bytes": "7409"
+        },
+        {
+          "address": "0x0040c4fe",
+          "instruction": "CALL 0x00409870",
+          "meaning": "Call literal-pool writer.",
+          "expected_bytes": "e86dd3ffff"
+        }
+      ],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/0040c110.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "a1f042440083ec1cf6803c0100000874"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "r0_copy_workaround_expand",
+      "start": "0x00415800",
+      "end": "0x0041591a",
+      "rva": "0x00015800",
+      "kind": "delay_slot",
+      "summary": "Expand a non-delay register copy into R0 to MOV + NOP when extra=a=400 is enabled.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] MOV instruction record."
+        ],
+        "at_decision": [
+          "Entry reached from0x40c750 only if extra0x400, record+1 bit0x40 clear, both operands kind1, destination register0.",
+          "Builds MOV op0x40 and NOP op0x88; marks both record+1 bit0x80 as scheduling barriers.",
+          "Expanded records at0x442580, count0x444330; each0x1c bytes. Selected delay copies are excluded by caller."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": true,
+        "experiment_scope": "choices f5/f7 acquire NOP after MOV R5,R0 / MOV R6,R0 at a400; a0 does not. Physical .sua/.sub unchanged in this probe."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00415800.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "expected_start_bytes": "568b74240833c0570fbf4e10668b4612"
+    },
+    {
+      "module": "SHCASM.EXE",
+      "name": "stack_address_expand",
+      "start": "0x00413dc0",
+      "end": "0x00414368",
+      "rva": "0x00013dc0",
+      "kind": "register_allocation",
+      "summary": "Expand pseudo stack-address record; zero offset may become workaround MOV+NOP, small nonzero offset becomes MOV SP,Rn + ADD.",
+      "how_to_read_state": {
+        "at_entry": [
+          "[ESP+4] stack-address pseudo record op0x28."
+        ],
+        "at_decision": [
+          "Source operand+4 frame offset; uses0x418d90 to resolve displacement. Destination operand+1 physical register.",
+          "At zero displacement extra0x400, destinationR0 and no delay flag may add NOP. At signed-byte nonzero displacement, MOV R15,Rn + ADD imm,Rn bypasses this NOP check.",
+          "Large offsets use halfword/long literal lists or synthesis; see decompilation."
+        ]
+      },
+      "decision_points": [],
+      "confidence": {
+        "level": "high_static",
+        "verified_by_breakpoint_trace": false,
+        "verified_by_experiment": false,
+        "experiment_scope": "No targeted execution validation; inferred from x86 instructions, Ghidra decompilation and call/data flow."
+      },
+      "evidence": {
+        "decompilation": "decompiled/r08_SHCASM/00413dc0.c",
+        "listing": "decompiled/r08_SHCASM/listing.txt"
+      },
+      "r10_lead": {
+        "module": "SHCASM.EXE",
+        "start": "0x0040e250",
+        "decision_range": [
+          "0x0040e29b",
+          "0x0040e359"
+        ],
+        "method": "same zero/nonzero small-displacement split and workaround guard"
+      },
+      "expected_start_bytes": "83ec085355568b742418576a028a4601"
+    }
+  ],
+  "unknowns": [
+    "No debugger breakpoint trace was taken; exact path hits for near-miss18 units remain for debugger integration.",
+    "The a400 backward conditional-slot rejection was found statically; tested tiny-C corpus did not trigger a slot-vs-plain-branch difference.",
+    "No unique source-level cause for any near-miss18 unit is established.",
+    "SH4 memory-alias annotation model, all latency classes, sorting tie stability and cycle200 fallback behavior are not fully proven.",
+    "Global allocation graph/coalescing/spill heuristics and all saved-register profitability costs are not exhaustively recovered.",
+    "Literal boundary relaxation and all symbolic-width/abs16/PIC cases are not exhaustively validated.",
+    "Probes cover asmcode optimized SH4 single FPU plus an optimize0 control; no equivalence claim for other targets/options or machinecode made here."
+  ],
+  "references": [
+    {
+      "url": "https://github.com/reshaped/shckit/blob/master/docs/patches.md",
+      "local_snapshot": "patches-reference.md"
+    },
+    {
+      "url": "https://github.com/reshaped/shckit/blob/master/docs/inspect.md",
+      "local_snapshot": "inspect-reference.md"
+    },
+    {
+      "repo": "<repo>",
+      "ref": "work/near-miss-18",
+      "path": "notes/near-miss-18.md",
+      "use": "read only"
+    }
+  ],
+  "state_layouts": {
+    "ir_record": {
+      "size": "0x1c",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "u8",
+          "name": "opcode"
+        },
+        {
+          "offset": "0x1",
+          "type": "u8",
+          "name": "flags"
+        },
+        {
+          "offset": "0x2",
+          "type": "u8",
+          "name": "flags2"
+        },
+        {
+          "offset": "0x3",
+          "type": "i8",
+          "name": "aux_register_or_subcode"
+        },
+        {
+          "offset": "0xc",
+          "type": "u32",
+          "name": "source_tag"
+        },
+        {
+          "offset": "0x10",
+          "type": "u16",
+          "name": "source_file_id"
+        },
+        {
+          "offset": "0x12",
+          "type": "u16",
+          "name": "source_line"
+        },
+        {
+          "offset": "0x14",
+          "type": "ptr32",
+          "name": "operand1"
+        },
+        {
+          "offset": "0x18",
+          "type": "ptr32",
+          "name": "operand2"
+        }
+      ],
+      "flags": {
+        "width": "flags & 3: 0 byte, 1 halfword, 2 longword, 3 double/quad form",
+        "pool_after": "flags & 0x10 (realized ASM record)",
+        "delay_selected": "flags & 0x40",
+        "schedule_barrier": "flags & 0x80 (ASM expansions)"
+      }
+    },
+    "operand": {
+      "size": "0xc",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "u8",
+          "name": "kind_flags"
+        },
+        {
+          "offset": "0x1",
+          "type": "i8",
+          "name": "physical_register_or_base"
+        },
+        {
+          "offset": "0x2",
+          "type": "i8",
+          "name": "secondary_register_or_index"
+        },
+        {
+          "offset": "0x4",
+          "type": "i32",
+          "name": "constant_or_displacement"
+        },
+        {
+          "offset": "0x8",
+          "type": "ptr32",
+          "name": "expression_list"
+        }
+      ],
+      "kind_low5": {
+        "1": "register",
+        "2": "indirect base",
+        "3": "postincrement",
+        "4": "predecrement",
+        "7": "immediate/expression",
+        "8": "displacement/base",
+        "9": "indexed register pair",
+        "10": "PC relative",
+        "11": "symbolic displacement form",
+        "12": "indexed special form"
+      },
+      "limits": "Kinds are supported by shared operand reader/writer; uncommon forms and high flag bits not fully named."
+    },
+    "gen_register_cache": {
+      "size": "0x18",
+      "module": "SHCGEN.EXE",
+      "arrays": {
+        "gpr_low": "0x004681a0",
+        "fpr_low": "0x004691e0"
+      },
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "u32",
+          "name": "identity_or_constant"
+        },
+        {
+          "offset": "0x4",
+          "type": "ptr32_or_u32",
+          "name": "expression_or_identity_aux"
+        },
+        {
+          "offset": "0x8",
+          "type": "u8",
+          "name": "type"
+        },
+        {
+          "offset": "0x9",
+          "type": "u8",
+          "name": "flags"
+        },
+        {
+          "offset": "0xc",
+          "type": "u32",
+          "name": "age"
+        },
+        {
+          "offset": "0x10",
+          "type": "ptr32",
+          "name": "lifetime_head"
+        },
+        {
+          "offset": "0x14",
+          "type": "ptr32",
+          "name": "lifetime_tail"
+        }
+      ],
+      "flags": {
+        "constant_cached": "0x40",
+        "live_or_used": "0x80"
+      }
+    },
+    "mdl_allocation_node": {
+      "minimum_size": "0x2a",
+      "module": "SHCMDL.EXE",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "i16",
+          "name": "color"
+        },
+        {
+          "offset": "0x2",
+          "type": "u16",
+          "name": "kind"
+        },
+        {
+          "offset": "0x4",
+          "type": "u32",
+          "name": "weight_or_use_score"
+        },
+        {
+          "offset": "0xc",
+          "type": "ptr32",
+          "name": "use_list"
+        },
+        {
+          "offset": "0x10",
+          "type": "ptr32",
+          "name": "interference_list"
+        },
+        {
+          "offset": "0x20",
+          "type": "ptr32",
+          "name": "origin"
+        },
+        {
+          "offset": "0x28",
+          "type": "u16",
+          "name": "logical_register"
+        }
+      ],
+      "notes": "Positive color is not yet physical register. kind0/1 identify different origin representations; kind3 merged/excluded."
+    },
+    "mdl_interference_link": {
+      "minimum_size": "0x8",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "ptr32",
+          "name": "next"
+        },
+        {
+          "offset": "0x4",
+          "type": "ptr32",
+          "name": "other_allocation_node"
+        }
+      ]
+    },
+    "pep_record_chunk": {
+      "minimum_size": "0x1b4",
+      "module": "SHCPEP.EXE",
+      "fields": [
+        {
+          "offset": "0x8",
+          "type": "ptr32",
+          "name": "next_unit_or_function_block"
+        },
+        {
+          "offset": "0xc",
+          "type": "ptr32",
+          "name": "next_chunk"
+        },
+        {
+          "offset": "0x10",
+          "type": "ir_record[15]",
+          "name": "instructions"
+        }
+      ]
+    },
+    "pep_frame_record": {
+      "size": "0x7c",
+      "module": "SHCPEP.EXE",
+      "base_pointer_global": "0x004290d0",
+      "index_global": "0x0042900c",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "i32",
+          "name": "frame_bytes"
+        },
+        {
+          "offset": "0x4",
+          "type": "u16",
+          "name": "saved_gpr_mask"
+        },
+        {
+          "offset": "0x6",
+          "type": "u16",
+          "name": "saved_fpr_mask"
+        },
+        {
+          "offset": "0x8",
+          "type": "u8",
+          "name": "special_save_bits1"
+        },
+        {
+          "offset": "0xa",
+          "type": "u16",
+          "name": "frame_flags"
+        },
+        {
+          "offset": "0x10",
+          "type": "i32",
+          "name": "frame_amount_or_symbol"
+        },
+        {
+          "offset": "0x17",
+          "type": "u8",
+          "name": "special_save_bits2"
+        },
+        {
+          "offset": "0x24",
+          "type": "i32",
+          "name": "additional_frame_bytes"
+        }
+      ]
+    },
+    "asm_sh4_schedule_record": {
+      "size": "0xe8",
+      "module": "SHCASM.EXE",
+      "array_base": "0x00445d80",
+      "last_index_global": "0x00442e04",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "ir_record",
+          "name": "instruction"
+        },
+        {
+          "offset": "0x1c",
+          "type": "i8",
+          "name": "issue_ordinal"
+        },
+        {
+          "offset": "0x1d",
+          "type": "u8",
+          "name": "issued"
+        },
+        {
+          "offset": "0x22",
+          "type": "i8",
+          "name": "read_register_count"
+        },
+        {
+          "offset": "0x23",
+          "type": "i8",
+          "name": "write_register_count"
+        },
+        {
+          "offset": "0x24",
+          "type": "i8[24]",
+          "name": "read_register_ids"
+        },
+        {
+          "offset": "0x3c",
+          "type": "i8[24]",
+          "name": "write_register_ids"
+        },
+        {
+          "offset": "0x54",
+          "type": "i8",
+          "name": "result_latency"
+        },
+        {
+          "offset": "0x55",
+          "type": "i8",
+          "name": "issue_unit_class"
+        },
+        {
+          "offset": "0x5c",
+          "type": "i32",
+          "name": "priority"
+        },
+        {
+          "offset": "0x60",
+          "type": "char[64]",
+          "name": "annotation1"
+        },
+        {
+          "offset": "0xa0",
+          "type": "char[32]",
+          "name": "annotation2"
+        },
+        {
+          "offset": "0xc4",
+          "type": "u32",
+          "name": "flow_children"
+        },
+        {
+          "offset": "0xc8",
+          "type": "u32",
+          "name": "flow_parents"
+        },
+        {
+          "offset": "0xd0",
+          "type": "u32",
+          "name": "anti_children"
+        },
+        {
+          "offset": "0xd4",
+          "type": "u32",
+          "name": "anti_parents"
+        },
+        {
+          "offset": "0xdc",
+          "type": "u32",
+          "name": "output_or_ambiguous_children"
+        },
+        {
+          "offset": "0xe0",
+          "type": "u32",
+          "name": "output_or_ambiguous_parents"
+        }
+      ]
+    },
+    "asm_sh4_ready_entry": {
+      "size": "0xc",
+      "module": "SHCASM.EXE",
+      "array_base": "0x0043ede0",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "u8",
+          "name": "issued"
+        },
+        {
+          "offset": "0x1",
+          "type": "u8",
+          "name": "original_index"
+        },
+        {
+          "offset": "0x4",
+          "type": "i32",
+          "name": "priority"
+        },
+        {
+          "offset": "0x8",
+          "type": "u32",
+          "name": "cycle"
+        }
+      ]
+    },
+    "asm_literal_descriptor": {
+      "minimum_size": "0x208",
+      "module": "SHCASM.EXE",
+      "instances": {
+        "word": "0x00447cc0",
+        "long": "0x00447ee0"
+      },
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "ptr32",
+          "name": "emission_head"
+        },
+        {
+          "offset": "0x4",
+          "type": "ptr32",
+          "name": "emission_tail"
+        },
+        {
+          "offset": "0x8",
+          "type": "u32",
+          "name": "count"
+        },
+        {
+          "offset": "0xc",
+          "type": "ptr32[127]",
+          "name": "hash_buckets"
+        }
+      ]
+    },
+    "asm_literal_entry": {
+      "size": "0x18",
+      "module": "SHCASM.EXE",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "ptr32",
+          "name": "emission_next"
+        },
+        {
+          "offset": "0x4",
+          "type": "ptr32",
+          "name": "hash_next"
+        },
+        {
+          "offset": "0x8",
+          "type": "u32",
+          "name": "value"
+        },
+        {
+          "offset": "0xc",
+          "type": "u16",
+          "name": "reference_count"
+        },
+        {
+          "offset": "0xe",
+          "type": "u8",
+          "name": "flags"
+        },
+        {
+          "offset": "0x10",
+          "type": "u32",
+          "name": "id"
+        },
+        {
+          "offset": "0x14",
+          "type": "ptr32",
+          "name": "expression_list"
+        }
+      ]
+    },
+    "symbol_expression_link": {
+      "size": "0x8",
+      "fields": [
+        {
+          "offset": "0x0",
+          "type": "ptr32",
+          "name": "next"
+        },
+        {
+          "offset": "0x4",
+          "type": "i16",
+          "name": "symbol1"
+        },
+        {
+          "offset": "0x6",
+          "type": "i16",
+          "name": "symbol2"
+        }
+      ]
+    }
+  },
+  "reproduction": {
+    "regenerate": [
+      "python3 map/scripts/write_map.py",
+      "python3 map/scripts/add_layouts.py",
+      "python3 map/scripts/validate_map.py",
+      "python3 map/scripts/write_markdown.py"
+    ],
+    "working_directory": "<shcdbg-root>",
+    "notes": "The scripts use absolute assigned paths. Probe jobs must be invoked via scratch-run.py."
+  }
+}

@@ -1,0 +1,530 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 976f3a5..49fe715 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -189,6 +189,7 @@ function(add_embedded_wine_dll TARGET SRC FLAG FILE)
+ endfunction()
+ 
+ add_executable(wibo
++    src/guest_debug.cpp
+     dll/advapi32.cpp
+     dll/advapi32/md5.c
+     dll/advapi32/processthreadsapi.cpp
+diff --git a/dll/kernel32/processthreadsapi.cpp b/dll/kernel32/processthreadsapi.cpp
+index 46e4a8d..b2fc9c5 100644
+--- a/dll/kernel32/processthreadsapi.cpp
++++ b/dll/kernel32/processthreadsapi.cpp
+@@ -1,3 +1,4 @@
++#include "guest_debug.h"
+ #include "processthreadsapi.h"
+ 
+ #include "common.h"
+@@ -298,6 +299,7 @@ DWORD_PTR WINAPI SetThreadAffinityMask(HANDLE hThread, DWORD_PTR dwThreadAffinit
+ }
+ 
+ [[noreturn]] void exitInternal(DWORD exitCode) {
++	wibo::guestDebug::exiting(exitCode);
+ 	DEBUG_LOG("exitInternal(%u)\n", exitCode);
+ 	wibo::handles().clear();
+ 	_exit(static_cast<int>(exitCode));
+diff --git a/src/guest_debug.cpp b/src/guest_debug.cpp
+new file mode 100644
+index 0000000..bde2cc4
+--- /dev/null
++++ b/src/guest_debug.cpp
+@@ -0,0 +1,454 @@
++// Optional Linux guest debugger. MIT; see LICENSE.
++#include "guest_debug.h"
++#include "common.h"
++#include "files.h"
++#include <algorithm>
++#include <cerrno>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <filesystem>
++#include <string>
++#include <vector>
++#if defined(__linux__) && defined(__x86_64__)
++#include <fcntl.h>
++#include <signal.h>
++#include <sys/ptrace.h>
++#include <sys/user.h>
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
++
++namespace wibo::guestDebug {
++#if defined(__linux__) && defined(__x86_64__)
++namespace {
++int notifyFd = -1;
++struct Image {
++	uintptr_t base, preferred, size;
++	char name[256];
++};
++struct Break {
++	uintptr_t addr;
++	unsigned char byte;
++};
++std::string quote(const std::string &s) {
++	std::string r = "\"";
++	for (unsigned char c : s) {
++		if (c == '"' || c == '\\') {
++			r += '\\';
++			r += c;
++		} else if (c < 32) {
++			char b[7];
++			snprintf(b, sizeof(b), "\\u%04x", c);
++			r += b;
++		} else
++			r += c;
++	}
++	return r + '"';
++}
++void event(const std::string &s) {
++	const char *path = getenv("WIBODBG_LOG");
++	if (!path)
++		return;
++	int fd = open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
++	if (fd < 0) {
++		perror("WIBODBG_LOG");
++		_Exit(125);
++	}
++	std::string line = s + "\n";
++	// One append per event, shared by the phase supervisors.
++	if (write(fd, line.data(), line.size()) != static_cast<ssize_t>(line.size())) {
++		perror("debug log write");
++		_Exit(125);
++	}
++	close(fd);
++}
++std::string number(uint64_t n) { return std::to_string(n); }
++std::string prefix(const char *type, pid_t pid) { return "{\"event\":" + quote(type) + ",\"pid\":" + number(pid); }
++[[noreturn]] void fail(const char *s) {
++	perror(s);
++	_Exit(125);
++}
++std::vector<std::string> split(const char *raw) {
++	std::vector<std::string> r;
++	if (!raw)
++		return r;
++	std::string s = raw;
++	size_t p = 0;
++	while (p < s.size()) {
++		size_t q = s.find(',', p);
++		r.push_back(s.substr(p, q - p));
++		if (q == std::string::npos)
++			break;
++		p = q + 1;
++	}
++	return r;
++}
++uintptr_t integer(const std::string &s) {
++	char *end = nullptr;
++	errno = 0;
++	auto n = strtoull(s.c_str(), &end, 0);
++	if (errno || end == s.c_str() || *end) {
++		fprintf(stderr, "Invalid debug integer: %s\n", s.c_str());
++		_Exit(125);
++	}
++	return n;
++}
++bool readWord(pid_t pid, uintptr_t p, long &word) {
++	errno = 0;
++	word = ptrace(PTRACE_PEEKDATA, pid, reinterpret_cast<void *>(p), nullptr);
++	return !errno;
++}
++void patch(pid_t pid, uintptr_t p, unsigned char c) {
++	// Aligned words also work at the very end of a mapped executable page.
++	uintptr_t a = p & ~(sizeof(long) - 1);
++	long word;
++	if (!readWord(pid, a, word))
++		fail("peek breakpoint");
++	auto shift = (p - a) * 8;
++	word = (word & ~(0xffUL << shift)) | (static_cast<unsigned long>(c) << shift);
++	if (ptrace(PTRACE_POKEDATA, pid, reinterpret_cast<void *>(a), word) < 0)
++		fail("poke breakpoint");
++}
++std::string memory(pid_t pid, uintptr_t p, size_t size) {
++	std::string hex;
++	static constexpr char digits[] = "0123456789abcdef";
++	for (size_t i = 0; i < size;) {
++		long word;
++		auto a = (p + i) & ~(sizeof(long) - 1);
++		if (!readWord(pid, a, word))
++			break;
++		for (size_t j = (p + i) - a; j < sizeof(long) && i < size; ++j, ++i) {
++			auto b = static_cast<unsigned char>(static_cast<unsigned long>(word) >> (j * 8));
++			hex += digits[b >> 4];
++			hex += digits[b & 15];
++		}
++	}
++	return "{\"address\":" + number(p) + ",\"requested\":" + number(size) + ",\"hex\":" + quote(hex) + "}";
++}
++uintptr_t regValue(const user_regs_struct &r, const std::string &name) {
++	if (name == "eax")
++		return uint32_t(r.rax);
++	if (name == "ebx")
++		return uint32_t(r.rbx);
++	if (name == "ecx")
++		return uint32_t(r.rcx);
++	if (name == "edx")
++		return uint32_t(r.rdx);
++	if (name == "esi")
++		return uint32_t(r.rsi);
++	if (name == "edi")
++		return uint32_t(r.rdi);
++	if (name == "eip")
++		return uint32_t(r.rip);
++	if (name == "esp")
++		return uint32_t(r.rsp);
++	if (name == "ebp")
++		return uint32_t(r.rbp);
++	return integer(name);
++}
++uintptr_t expression(pid_t pid, const user_regs_struct &r, const std::string &s) {
++	int depth = 0;
++	for (size_t i = s.size(); i-- > 1;) {
++		if (s[i] == ']')
++			++depth;
++		if (s[i] == '[')
++			--depth;
++		if (depth == 0 && (s[i] == '+' || s[i] == '-')) {
++			auto left = expression(pid, r, s.substr(0, i));
++			auto right = expression(pid, r, s.substr(i + 1));
++			return uint32_t(s[i] == '+' ? left + right : left - right);
++		}
++	}
++	if (s.size() > 2 && s.front() == '[' && s.back() == ']') {
++		auto p = expression(pid, r, s.substr(1, s.size() - 2));
++		long word;
++		if (!readWord(pid, p, word))
++			return 0;
++		return uint32_t(word);
++	}
++	return uint32_t(regValue(r, s));
++}
++void capture(pid_t pid, const char *type, const Image &image, const user_regs_struct &r, uintptr_t pc, uint64_t seq) {
++	std::string s = prefix(type, pid) + ",\"module\":" + quote(image.name) + ",\"pc\":" + number(pc) +
++					",\"va\":" + number(pc - image.base + image.preferred) + ",\"sequence\":" + number(seq) +
++					",\"registers\":{";
++	const char *names[] = {"eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp"};
++	for (auto name : names) {
++		if (s.back() != '{')
++			s += ',';
++		s += quote(name) + ":" + number(regValue(r, name));
++	}
++	s += ",\"eip\":" + number(pc) + ",\"eflags\":" + number(r.eflags) +
++		 "},\"stack\":" + memory(pid, uint32_t(r.rsp), 128) + ",\"dumps\":[";
++	bool comma = false;
++	for (auto spec : split(getenv("WIBODBG_DUMP"))) {
++		auto p = spec.find(':');
++		if (p == std::string::npos) {
++			fprintf(stderr, "Dump needs expression:length\n");
++			_Exit(125);
++		}
++		if (comma)
++			s += ',';
++		comma = true;
++		s += memory(pid, expression(pid, r, spec.substr(0, p)), std::min<uintptr_t>(integer(spec.substr(p + 1)), 4096));
++	}
++	s += "],\"code\":" + memory(pid, pc, 16) + "}";
++	event(s);
++}
++void resume(pid_t pid, bool step, int signal = 0) {
++	if (ptrace(step ? PTRACE_SINGLESTEP : PTRACE_CONT, pid, nullptr, signal) < 0)
++		fail("ptrace resume");
++}
++int supervise(pid_t pid, int fd) {
++	int status = 0;
++	if (waitpid(pid, &status, 0) < 0)
++		fail("initial wait");
++	if (!WIFSTOPPED(status))
++		return 125;
++	if (ptrace(PTRACE_SETOPTIONS, pid, nullptr, PTRACE_O_EXITKILL) < 0)
++		fail("ptrace options");
++	resume(pid, false);
++	Image image{};
++	std::vector<Break> breaks;
++	int pending = -1;
++	bool stepping = false;
++	uint64_t seq = 0;
++	uintptr_t traceLow = 0, traceHigh = 0;
++	bool limitReported = false;
++	auto disable = [&]() {
++		for (auto &b : breaks)
++			patch(pid, b.addr, b.byte);
++		breaks.clear();
++		pending = -1;
++		stepping = false;
++		if (!limitReported)
++			event(prefix("limit", pid) + "}");
++		limitReported = true;
++	};
++	uint64_t limit = getenv("WIBODBG_LIMIT") ? integer(getenv("WIBODBG_LIMIT")) : 10000;
++	for (;;) {
++		if (waitpid(pid, &status, 0) < 0) {
++			if (errno == EINTR)
++				continue;
++			fail("debug wait");
++		}
++		if (WIFEXITED(status) || WIFSIGNALED(status)) {
++			int code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
++			event(prefix("exit", pid) + ",\"code\":" + number(code) + ",\"events\":" + number(seq) + "}");
++			return code;
++		}
++		if (!WIFSTOPPED(status))
++			continue;
++		int signal = WSTOPSIG(status);
++		if (signal == SIGSTOP) {
++			Image msg{};
++			ssize_t n = read(fd, &msg, sizeof(msg));
++			if (n == sizeof(msg)) {
++				image = msg;
++				std::string module = image.name;
++				const char *filter = getenv("WIBODBG_MODULE");
++				std::string wanted = filter ? filter : "";
++				std::transform(module.begin(), module.end(), module.begin(), ::toupper);
++				std::transform(wanted.begin(), wanted.end(), wanted.begin(), ::toupper);
++				if (!wanted.empty() && module != wanted && module != wanted + ".EXE") {
++					resume(pid, false);
++					continue;
++				}
++				auto address = [&](std::string s) {
++					bool rva = s.starts_with("+");
++					auto v = integer(rva ? s.substr(1) : s);
++					if (!rva && v < image.preferred) {
++						fprintf(stderr, "VA below image base\n");
++						_Exit(125);
++					}
++					auto a = rva ? image.base + v : image.base + v - image.preferred;
++					if (a < image.base || a >= image.base + image.size) {
++						fprintf(stderr, "Breakpoint outside image\n");
++						_Exit(125);
++					}
++					return a;
++				};
++				std::vector<uintptr_t> addresses;
++				for (auto s : split(getenv("WIBODBG_BREAK")))
++					addresses.push_back(address(s));
++				if (const char *s = getenv("WIBODBG_TRACE")) {
++					std::string range = s;
++					auto p = range.find(':');
++					if (p == std::string::npos) {
++						fprintf(stderr, "Trace needs start:end\n");
++						_Exit(125);
++					}
++					traceLow = address(range.substr(0, p));
++					traceHigh = address(range.substr(p + 1));
++					if (traceLow >= traceHigh) {
++						fprintf(stderr, "Empty trace range\n");
++						_Exit(125);
++					}
++					addresses.push_back(traceLow);
++				}
++				std::sort(addresses.begin(), addresses.end());
++				addresses.erase(std::unique(addresses.begin(), addresses.end()), addresses.end());
++				for (auto a : addresses) {
++					long word;
++					if (!readWord(pid, a, word))
++						fail("read opcode");
++					if ((word & 255) == 0xcc) {
++						fprintf(stderr, "Existing INT3 unsupported\n");
++						_Exit(125);
++					}
++					breaks.push_back({a, static_cast<unsigned char>(word)});
++					patch(pid, a, 0xcc);
++				}
++				event(prefix("armed", pid) + ",\"module\":" + quote(image.name) +
++					  ",\"count\":" + number(breaks.size()) + "}");
++			}
++			resume(pid, false);
++			continue;
++		}
++		if (signal != SIGTRAP) {
++			event(prefix("signal", pid) + ",\"signal\":" + number(signal) + "}");
++			resume(pid, stepping || pending >= 0, signal);
++			continue;
++		}
++		user_regs_struct r{};
++		if (ptrace(PTRACE_GETREGS, pid, nullptr, &r) < 0)
++			fail("getregs");
++		if (pending >= 0) {
++			patch(pid, breaks[pending].addr, 0xcc);
++			pending = -1;
++		} else if (!stepping) {
++			auto it = std::find_if(breaks.begin(), breaks.end(), [&](auto &b) { return b.addr == r.rip - 1; });
++			if (it == breaks.end()) {
++				resume(pid, false, SIGTRAP);
++				continue;
++			}
++			pending = static_cast<int>(it - breaks.begin());
++			patch(pid, it->addr, it->byte);
++			r.rip = it->addr;
++			if (ptrace(PTRACE_SETREGS, pid, nullptr, &r) < 0)
++				fail("setregs");
++			if (seq < limit)
++				capture(pid, "break", image, r, r.rip, ++seq);
++			if (seq >= limit) {
++				disable();
++				resume(pid, false);
++				continue;
++			}
++			stepping = r.rip >= traceLow && r.rip < traceHigh && seq < limit;
++			resume(pid, true);
++			continue;
++		}
++		// A stepped instruction can land on another patched breakpoint.
++		stepping = r.rip >= traceLow && r.rip < traceHigh && seq < limit;
++		if (stepping) {
++			auto it = std::find_if(breaks.begin(), breaks.end(), [&](auto &b) { return b.addr == r.rip; });
++			if (it != breaks.end()) {
++				pending = static_cast<int>(it - breaks.begin());
++				patch(pid, it->addr, it->byte);
++			}
++			capture(pid, "instruction", image, r, r.rip, ++seq);
++		}
++		if (seq >= limit && !limitReported)
++			disable();
++		resume(pid, stepping);
++	}
++}
++} // namespace
++void start() {
++	if (!getenv("WIBODBG_LOG"))
++		return;
++	if (!getenv("WIBODBG_BREAK") && !getenv("WIBODBG_TRACE"))
++		return;
++	int fds[2];
++	if (pipe2(fds, O_CLOEXEC | O_NONBLOCK))
++		fail("debug pipe");
++	pid_t pid = fork();
++	if (pid < 0)
++		fail("debug fork");
++	if (pid == 0) {
++		close(fds[0]);
++		notifyFd = fds[1];
++		if (ptrace(PTRACE_TRACEME, 0, nullptr, nullptr) < 0)
++			fail("PTRACE_TRACEME");
++		raise(SIGSTOP);
++		return;
++	}
++	close(fds[1]);
++	int code = supervise(pid, fds[0]);
++	close(fds[0]);
++	_Exit(code);
++}
++void exiting(unsigned code) {
++	if (getenv("WIBODBG_LOG"))
++		event(prefix("phase_exit", getpid()) + ",\"code\":" + number(code) + "}");
++}
++void loaded(const char *path, uintptr_t base, uintptr_t preferred, uintptr_t size) {
++	if (!getenv("WIBODBG_LOG"))
++		return;
++	auto name = std::filesystem::path(path).filename().string();
++	std::string snapshot;
++	if (const char *dir = getenv("WIBODBG_CAPTURE")) {
++		snapshot = std::string(dir) + "/" + name + "_" + number(getpid());
++		std::error_code ec;
++		std::filesystem::create_directories(snapshot, ec);
++		if (ec) {
++			fprintf(stderr, "Cannot create capture\n");
++			_Exit(125);
++		}
++		std::vector<std::pair<std::filesystem::path, std::string>> roots = {{std::filesystem::current_path(), "cwd"}};
++		if (const char *tmp = getenv("SHC_TMP"))
++			roots.push_back({files::pathFromWindows(tmp), "tmp"});
++		uint64_t total = 0;
++		for (auto &[root, label] : roots) {
++			std::filesystem::create_directory(snapshot + "/" + label, ec);
++			for (auto &f : std::filesystem::directory_iterator(root, ec)) {
++				if (!f.is_regular_file() || f.is_symlink())
++					continue;
++				auto bytes = f.file_size();
++				total += bytes;
++				if (bytes > 16 * 1024 * 1024 || total > 64 * 1024 * 1024) {
++					fprintf(stderr, "Capture exceeds 64 MiB; use isolated workspace\n");
++					_Exit(125);
++				}
++				std::filesystem::copy_file(f.path(), snapshot + "/" + label + "/" + f.path().filename().string(),
++										   std::filesystem::copy_options::overwrite_existing, ec);
++				if (ec) {
++					fprintf(stderr, "Cannot capture %s\n", f.path().c_str());
++					_Exit(125);
++				}
++			}
++		}
++	}
++	std::string s = prefix("module", getpid()) + ",\"module\":" + quote(name) + ",\"path\":" + quote(path) +
++					",\"base\":" + number(base) + ",\"preferred\":" + number(preferred) + ",\"size\":" + number(size) +
++					",\"cwd\":" + quote(std::filesystem::current_path().string()) +
++					",\"command_line\":" + quote(wibo::commandLine.c_str()) + ",\"argv\":[";
++	for (int i = 0; i < wibo::argc; ++i) {
++		if (i)
++			s += ',';
++		s += quote(wibo::argv[i]);
++	}
++	s += "],\"environment\":{";
++	bool comma = false;
++	for (auto key : {"SHC_LIB", "SHC_INC", "SHC_TMP"}) {
++		if (comma)
++			s += ',';
++		comma = true;
++		s += quote(key) + ":" + quote(getenv(key) ? getenv(key) : "");
++	}
++	event(s + "},\"snapshot\":" + quote(snapshot) + "}");
++	if (notifyFd >= 0) {
++		Image image{base, preferred, size, {}};
++		snprintf(image.name, sizeof(image.name), "%s", name.c_str());
++		if (write(notifyFd, &image, sizeof(image)) != sizeof(image))
++			fail("debug notify");
++		raise(SIGSTOP);
++	}
++}
++#else
++void start() {}
++void exiting(unsigned) {}
++void loaded(const char *, uintptr_t, uintptr_t, uintptr_t) {}
++#endif
++} // namespace wibo::guestDebug
+diff --git a/src/guest_debug.h b/src/guest_debug.h
+new file mode 100644
+index 0000000..ed772cd
+--- /dev/null
++++ b/src/guest_debug.h
+@@ -0,0 +1,7 @@
++#pragma once
++#include <cstdint>
++namespace wibo::guestDebug {
++void start();
++void exiting(unsigned code);
++void loaded(const char *path, uintptr_t base, uintptr_t preferred, uintptr_t size);
++} // namespace wibo::guestDebug
+diff --git a/src/main.cpp b/src/main.cpp
+index 4964da9..f12d6b4 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -1,3 +1,4 @@
++#include "guest_debug.h"
+ #include "common.h"
+ #include "entry.h"
+ #include "entry_trampolines.h"
+@@ -222,6 +223,7 @@ static int handlePathCommand(int argc, char **argv, const char *argv0) {
+ }
+ 
+ int main(int argc, char **argv) {
++	wibo::guestDebug::start();
+ 	if (argc >= 2 && strcmp(argv[1], "path") == 0) {
+ 		return handlePathCommand(argc - 2, argv + 2, argv[0]);
+ 	}
+@@ -477,6 +479,10 @@ int main(int argc, char **argv) {
+ 	// Reset last error
+ 	kernel32::setLastError(0);
+ 
++	wibo::guestDebug::loaded(wibo::guestExecutablePath.c_str(),
++		reinterpret_cast<uintptr_t>(wibo::mainModule->executable->imageBase),
++		wibo::mainModule->executable->preferredImageBase, wibo::mainModule->executable->imageSize);
++
+ 	// Invoke the damn thing
+ 	call_EntryProc(entryPoint);
+ 	DEBUG_LOG("We came back\n");

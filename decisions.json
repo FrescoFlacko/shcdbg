@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "recipes": {
+    "registers": {
+      "phase": "SHCGEN",
+      "sha256": "e06255ba7cc7cba08affb969221ecea0e6b890f8d5617cca3f1ef148262840c2",
+      "status": "verified on match_0c2f92c0",
+      "breaks": [
+        "0x413f60",
+        "0x414061",
+        "0x41412a",
+        "0x40fad5"
+      ],
+      "dumps": [
+        "0x468178:32",
+        "0x4681a0:96",
+        "[esp+0x68]:48"
+      ],
+      "description": "Allocator entry, candidate rank, chosen register, and template byte write. Node dump is valid at the template-write breakpoint."
+    },
+    "delay-slot": {
+      "phase": "SHCPEP",
+      "sha256": "ef82ccced094c0f50cb4d3b126554236614154dab1968c13e29cdb957a349382",
+      "status": "16 backward entries, 12 forward entries, 6 acceptance stores observed on match_0c2f92c0",
+      "breaks": [
+        "0x40fab0",
+        "0x410432",
+        "0x4104b1",
+        "0x4104c0",
+        "0x410980",
+        "0x410db0"
+      ],
+      "dumps": [
+        "esi:28",
+        "[esp+4]:64",
+        "[esp+8]:32",
+        "0x42a200:8",
+        "0x429000:8",
+        "0x42a228:16"
+      ],
+      "description": "Backward/forward delay-slot analysis, a400 gate and acceptance store. At 0x4104c0 ESI=candidate, AL=record flags about to be written (delay bit0x40). Other node dumps are entry-specific; dependency masks detailed in internals.json."
+    },
+    "pools": {
+      "phase": "SHCASM",
+      "sha256": "abfe28ca481d6490f1b60d00539345df239ad480b966c770dc82989f4e4274cc",
+      "status": "pool flush and all six constants observed on match_0c2f92c0",
+      "breaks": [
+        "0x40c4fe",
+        "0x409870",
+        "0x409b40"
+      ],
+      "dumps": [
+        "0x442de0:32",
+        "0x447cc0:8"
+      ],
+      "description": "Literal pool flush and constant emitter. Output offset at 0x442de0; flush lists at 0x447cc0/0x447ee0. Emitter stack args: value, relocation, width (1=word,2=long)."
+    },
+    "schedule": {
+      "phase": "SHCASM",
+      "sha256": "abfe28ca481d6490f1b60d00539345df239ad480b966c770dc82989f4e4274cc",
+      "status": "19 issue selections observed on match_0c2f92c0; byte-identical replay",
+      "breaks": [
+        "0x41dc89",
+        "0x41de0d"
+      ],
+      "dumps": [
+        "0x442e04:4",
+        "0x43ede0:384",
+        "0x445d80:4096",
+        "0x446d80:3328"
+      ],
+      "description": "SH4 issue selection. At 0x41dc89 first selected index=EBP&255. At 0x41de0d second selected index=[ESP+0x1c]&255. Window records stride0xe8, +0x1c output ordinal, +0x54 latency, +0x55 issue class, +0x5c priority; ready rows stride12."
+    },
+    "fp-registers": {
+      "phase": "SHCGEN",
+      "sha256": "e06255ba7cc7cba08affb969221ecea0e6b890f8d5617cca3f1ef148262840c2",
+      "status": "verified on match_0c0a24b0 (toolfix5): 28 FR selections, template writes at 0x40f9fd/0x40fa23",
+      "breaks": [
+        "0x414170",
+        "0x414222",
+        "0x4142e8",
+        "0x40f9fd",
+        "0x40fa23"
+      ],
+      "dumps": [
+        "0x468178:32",
+        "0x468190:2",
+        "[esp+0x68]:48",
+        "0x4691e0:96"
+      ],
+      "description": "temporary_fpr_select entry (stack: forbidden/preferred FR masks), rank (AX, ESI id 16..31), winner (BX), caller template-slot writes. explain.py combines it with the registers recipe."
+    },
+    "colouring": {
+      "phase": "SHCMDL",
+      "sha256": "179c1b18755e378ede7a077cf6c6d6f2313bac57fb1dd0100a5567b943b2efb8",
+      "status": "observed on match_0c1193c8 and match_0c031a94 (toolfix5)",
+      "breaks": [
+        "0x41cfed",
+        "0x41cff2",
+        "0x41d7b0",
+        "0x41dd07",
+        "0x41fdfd",
+        "0x41fe12"
+      ],
+      "dumps": [
+        "edi:64",
+        "0x43dcd8:4",
+        "0x44df24:4",
+        "0x445ce8:4",
+        "0x43dce4:512"
+      ],
+      "description": "Priority sort before/after (node array 0x43dce4), colour commits, serializer. explain.colouring_capture_args() adds per-node dumps [0x43dce4+4k]:44 and [[0x43dce4+4k]+0x20]:16."
+    }
+  }
+}
