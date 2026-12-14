@@ -1,24 +1,73 @@
 # shcdbg — Headless Compiler Decision Tracer for Hitachi SHC (via `wibo-dbg`)
 
-`shcdbg` is a headless Linux debugger and compiler-decision tracer built on a patched [`wibo`](https://github.com/decompals/wibo) (`wibo-dbg`) for **Hitachi's SuperH C compiler (SHC 5.1 Release 08)** — the compiler used to build Sega Dreamcast (Katana SDK) and NAOMI games.
+`shcdbg` is a headless Linux debugger and compiler-decision tracer built on a patched [`wibo`](https://github.com/decompals/wibo) (`wibo-dbg`) for **Hitachi's SuperH C compiler (SHC)**: the compiler family used to build Sega Dreamcast (Katana SDK), NAOMI and other SuperH games. It ships **SHA-256-keyed profiles for ten SHC releases, from 5.0 Release 26 to 5.1 Release 13**, and a porting kit for adding more.
 
-Instead of guessing why a 1999 closed-source compiler chose `r2` instead of `r3`, spilled an `FR` register, refused a delay slot, hoisted a subexpression, or flushed a literal pool, **`shcdbg` watches the compiler make the decision live** and prints the exact internal state behind it — deterministically, on Linux x86-64, with no Windows VM, Wine, or `gdb` required.
+Instead of guessing why a 1999 closed-source compiler chose `r2` instead of `r3`, spilled an `FR` register, refused a delay slot, hoisted a subexpression, or flushed a literal pool, **`shcdbg` watches the compiler make the decision live** and prints the exact internal state behind it. It runs deterministically on Linux x86-64, with no Windows VM, Wine, or `gdb` required.
 
 ---
 
-## Why this matters (and what value it brings)
+## Supported SHC versions
 
-In byte-matching decompilation of Dreamcast, Saturn, and other legacy console titles, 80% of the late-stage wall time goes into fighting opaque compiler heuristics:
-- **Register allocation ties:** Why did `SHCGEN` assign `r3` instead of `r2`, or pick `FR1` over `FR3`?
-- **Instruction scheduling & delay slots:** Why did `SHCASM` issue instruction B before A, or why did `SHCPEP` reject a delay-slot fill?
-- **Expression hoisting & CSE (`SHCMDL`):** Did the middle-end hoist an expression into a temporary (`glbx_cnt`), or mark a call as a tail call?
-- **Literal pools & placement:** What triggered a mid-function literal pool emission, and where did `SHCGEN` place callee/constant initialisers?
+`shcdbg.py run --sdk <any SHC dir> --recipe <name>` hashes the phase executable, selects the matching [`profiles/<release>.json`](profiles/), checks the SHA-256, runs the recipe and decodes the events with that release's addresses, guest registers and record offsets.
+
+Every ✅ below was **live-verified** with [`port_profile.py verify`](docs/porting-versions.md#5-verify-live) on [`examples/demo.c`](examples/demo.c) and [`examples/coverage.c`](examples/coverage.c). Verification requires byte-identical final assembly, structurally valid decoded output, and a hit on every breakpoint of the recipe. It also requires agreement with a comparison release on every decoded record and dumped global when both releases compile the source to identical assembly. The evidence is stored in each profile under `recipes.<name>.verification`.
+
+| SHC release | Host build (PE linker) | `registers` | `fp-registers` | `delay-slot` | `pools` | `schedule` | `colouring` | `decision_trace.py` / `explain.py` |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **5.0r26** | 3.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| **5.0r28** | 4.20 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| 5.0r31 | 4.20 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| 5.0r32 | 4.20 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| **5.1r01** | 4.20 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| 5.1r03 | 4.20 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| 5.1r04 | 6.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| **5.1r08** (Katana R9) | 6.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **5.1r11** | 6.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| **5.1r13** | 6.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| any other release (5.0r10, Saturn SHC, 5.1r32, …) | – | raw | raw | raw | raw | raw | raw | – |
+
+Bold rows are the six releases hosted by [`decompme/compilers`](https://github.com/decompme/compilers/releases/tag/compilers).
+
+* **raw**: `shcdbg.py run`/`replay` with `--break`/`--trace`/`--dump`, phase capture and byte-identical replay work on **every** SHC release, and on any 32-bit Windows compiler that runs under `wibo`. No profile is needed. Only `--recipe` decoding needs one. Very old drivers that reject a baseline option can drop it, e.g. `--drop-flag fpu --drop-flag round` for 5.0r10.
+* **`decision_trace.py` and `explain.py`** decode about 120 further SHC 5.1r08 internals (register caches, template matcher, SHCMDL tree dumps, pool planning). They check the SHA-256 and refuse any other release with a pointer to the recipes above.
+* The SHCASM scheduler of 5.0r26/5.0r28 is an older design (it schedules `demo.c` differently from 5.0r31+). Its window records are `0xe0` bytes without the 5.0r31+ accumulator field, and the profile's `decoder.schedule` parameters describe that layout. The record layouts of the other recipes also differ between host build families: each profile names its own guest registers, stack slots, strides and field offsets.
+
+```sh
+python3 shcdbg.py --list-profiles
+```
+
+```text
+SHC 5.0r26  Hitachi SHC 5.0 Release 26 (decompme shc-v5.0r26); ported from 5.0r28, PE linker 3.0 build
+    SHCGEN  ae13c43552ed79ca  registers, fp-registers
+    SHCPEP  b0e84ed65a4b493c  delay-slot
+    SHCASM  fd9db55f4f3839be  pools, schedule
+    SHCMDL  f4753766fe048f98  colouring
+...
+SHC 5.1r13  Hitachi SHC 5.1 Release 13 (decompme shc-v5.1r13); ported from 5.1r08 by port_profile.py match
+    SHCGEN  98882d4f2019dab1  registers, fp-registers
+...
+Raw run/replay with --break/--trace/--dump works on every SHC release without a profile.
+Add a release: port_profile.py + docs/porting-versions.md.
+```
+
+Running a recipe on a release without a profile prints the observed SHA-256, the supported releases, the raw alternatives and the porting commands. The exit status is 2 and no compile is spent.
+
+---
+
+## Why this matters
+
+In byte-matching decompilation of Dreamcast, Saturn, and other legacy console titles, most late-stage time goes into fighting opaque compiler heuristics:
+- **Register allocation ties:** why did `SHCGEN` assign `r3` instead of `r2`, or pick `FR1` over `FR3`?
+- **Instruction scheduling & delay slots:** why did `SHCASM` issue instruction B before A, or why did `SHCPEP` reject a delay-slot fill?
+- **Global colouring, hoisting & CSE (`SHCMDL`):** which priority order did the colourer sort, and was an expression hoisted into a temporary?
+- **Literal pools:** what triggered a mid-function pool flush, and at which offset did each constant land?
 
 `shcdbg` turns those black-box guesses into **verifiable, repeatable compiler traces**:
-1. **Byte-identical replay verification:** Every traced phase replay verifies that its outputs and final `.src` assembly are **byte-identical** to an untraced run — the instrumentation never alters compiler behaviour.
-2. **Ready-made SHC 5.1r08 recipes & decision tracers:** One command dumps register allocator rank tables, FP register cache contents, instruction-selection templates, colouring ordinals, `SHCMDL` hoisting/tail-call decisions, delay-slot acceptances, scheduler priority queues, and literal-pool events.
-3. **Reusable `wibo-dbg` engine for *any* Win32 compiler:** The underlying `wibo.patch` is generic — any 32-bit Windows compiler that runs under `wibo` (other SHC releases, MWCC, MSVC, etc.) can be traced with software breakpoints, register/memory dumps, single-step tracing, and phase-input capture via environment variables.
-4. **Built for both humans and automated matching pipelines:** Emits both human-readable reports and structured JSON/JSONL so matching scripts, permuters, or AI agents can inspect compiler decisions directly instead of burning compiles on blind edits.
+1. **Byte-identical replay verification:** every traced phase replay verifies that its outputs and the final assembly are byte-identical to an untraced run. The instrumentation never alters compiler behaviour.
+2. **Ready-made recipes on ten SHC releases:** one command dumps allocator rank tables, FP temporary selections, delay-slot acceptances, scheduler issue choices, literal-pool events and global-colouring commits, decoded with the right offsets for the release you have.
+3. **A porting kit for the next release:** `port_profile.py` proposes addresses by matching code against a verified release and then verifies them live ([docs/porting-versions.md](docs/porting-versions.md)).
+4. **Reusable `wibo-dbg` engine for *any* Win32 compiler:** software breakpoints, register/memory dumps, single-step tracing and phase-input capture via environment variables.
+5. **Built for humans and automated pipelines:** human-readable reports plus structured JSON (`allocator.json`, `fpr.json`, `delays.json`, `pools.json`, `schedule.json`, `colouring.json`) for matching scripts, permuters or AI agents.
 
 *(Built and battle-tested while matching 10,145 functions to 100% byte-identical C in the [Power Stone 2](https://github.com/FrescoFlacko/power-stone-2) Dreamcast decompilation.)*
 
@@ -27,16 +76,20 @@ In byte-matching decompilation of Dreamcast, Saturn, and other legacy console ti
 ## Prerequisites
 
 - **Linux x86-64**
-- **Python 3.10+** (standard library only — zero pip dependencies)
+- **Python 3.10+** (standard library only, zero pip dependencies)
 - **Docker** (only once, to build the static `wibo-dbg` binary with upstream `wibo`'s Clang/musl toolchain)
-- **Hitachi SHC 5.1 Release 08** (`SHC.EXE`, `SHCGEN.EXE`, `SHCPEP.EXE`, `SHCASM.EXE`, `SHCMDL.EXE`, etc.) — **not included in this repository**. Supply your own Katana SDK R9 or fetch the compiler release from [`decompme/compilers`](https://github.com/decompme/compilers/releases/tag/compilers):
+- **One or more Hitachi SHC releases.** These are **not included in this repository**. Supply your own (e.g. Katana SDK R9 = 5.1r08) or fetch them from [`decompme/compilers`](https://github.com/decompme/compilers/releases/tag/compilers):
 
 ```sh
-mkdir -p ~/sdk/shc-v5.1r08-dl
-curl -fsSL https://github.com/decompme/compilers/releases/download/compilers/shc-v5.1r08.tar.gz \
-  | tar -xz -C ~/sdk/shc-v5.1r08-dl
-export SDK_PATH="$HOME/sdk/shc-v5.1r08-dl"
+for r in 5.0r26 5.0r28 5.1r01 5.1r08 5.1r11 5.1r13; do
+  mkdir -p ~/sdk/shc-v$r-dl
+  curl -fsSL https://github.com/decompme/compilers/releases/download/compilers/shc-v$r.tar.gz \
+    | tar -xz -C ~/sdk/shc-v$r-dl
+done
+export SDK_PATH="$HOME/sdk/shc-v5.1r08-dl"     # default for --sdk
 ```
+
+`--sdk` (or `SDK_PATH`) accepts an SHC directory of any layout (`bin/`, `utils/compiler/Shc/bin`, flat) and any file-name case.
 
 ---
 
@@ -48,50 +101,48 @@ export SDK_PATH="$HOME/sdk/shc-v5.1r08-dl"
 ./build_wibo.sh
 ```
 
-Your existing system `wibo` on `PATH` and your SDK directory are never modified. Set `SHCDBG_ROOT=/your/path` if you want to store `wibo-dbg` and run artifacts elsewhere.
+Your existing system `wibo` on `PATH` and your SDK directories are never modified. Set `SHCDBG_ROOT=/your/path` to store `wibo-dbg` and run artifacts elsewhere.
 
 ---
 
 ## Quick start
 
-### 1. Trace SHC register allocation (`shcdbg.py run`)
-
-Capture a compile of any C file and replay `SHCGEN.EXE` with the built-in `registers` recipe:
+### 1. Trace register allocation on any supported release (`shcdbg.py run`)
 
 ```sh
-python3 shcdbg.py run examples/demo.c --recipe registers
+python3 shcdbg.py run examples/demo.c --sdk ~/sdk/shc-v5.0r26-dl --recipe registers
 ```
 
-Example output on `examples/demo.c`:
-
 ```text
-SHC debugger: SHCGEN.EXE
+SHC debugger: shcgen.exe
+
+Profile: SHC 5.0r26 (5.0r26.json)
 
 Source SHA-256: 159c7a509694d72a6fcfd6289dbcc4aae7d1511e3e9daa6e945e84af133157e5
-Full assembly SHA-256: 64001ca88a82ed77926c4302bf0cda21e1ddae0655164e46d91053e0a579b458
+Full assembly SHA-256: 79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9
 Replay: byte-identical phase outputs
 Final assembly identical: True
 Captured 207 breakpoint/instruction events.
-
-Release08 allocator calls (class 2 beats class 3; first candidate wins ties):
-call  1 caller=004120e4 exclude=0011 prefer=0000 previous=r255 -> r3
+...
+SHC 5.0r26 allocator calls (class 2 beats class 3; first candidate wins ties):
+call  1 caller=00428f0c exclude=0011 prefer=0000 previous=r255 -> r3
     r5:6, r6:6, r7:6, r8:6, r9:6, r10:6, r11:6, r12:6, r13:6, r14:6, r3:2, r2:2, r1:2
-call  2 caller=004118b1 exclude=fff0 prefer=0001 previous=r255 -> r0
-    r0:0
 ```
 
-### 2. Replay another compiler phase on the same capture (`shcdbg.py replay`)
+The same command with `--sdk ~/sdk/shc-v5.1r13-dl` (or no `--sdk`, using `SDK_PATH`) selects that release's profile automatically. A recipe implies its phase (`schedule` → `SHCASM`, `colouring` → `SHCMDL`, ...); `--phase` is only needed for raw breakpoints.
 
-Once captured into a run directory (e.g. `--out /tmp/demo_run`), replay any SHC phase (`SHCPRM`, `SHCFRT`, `SHCMDL`, `SHCGEN`, `SHCPEP`, `SHCASM`, `SHCTIL`) with another recipe or custom breakpoints:
+### 2. Replay other phases on the same capture (`shcdbg.py replay`)
 
 ```sh
-python3 shcdbg.py run examples/demo.c --out /tmp/demo_run --recipe registers
-python3 shcdbg.py replay /tmp/demo_run --phase SHCASM --recipe schedule
-python3 shcdbg.py replay /tmp/demo_run --phase SHCPEP --recipe delay-slot
-python3 shcdbg.py replay /tmp/demo_run --phase SHCASM --recipe pools
+python3 shcdbg.py run examples/demo.c --sdk ~/sdk/shc-v5.1r11-dl --out /tmp/demo_run --recipe registers
+python3 shcdbg.py replay /tmp/demo_run --recipe fp-registers   # SHCGEN FR temporaries  -> fpr.json
+python3 shcdbg.py replay /tmp/demo_run --recipe delay-slot     # SHCPEP acceptances     -> delays.json
+python3 shcdbg.py replay /tmp/demo_run --recipe pools          # SHCASM literal pools   -> pools.json
+python3 shcdbg.py replay /tmp/demo_run --recipe schedule       # SHCASM issue choices   -> schedule.json
+python3 shcdbg.py replay /tmp/demo_run --recipe colouring      # SHCMDL global colouring -> colouring.json
 ```
 
-Custom breakpoints, memory dumps, and bounded single-step traces also work on any phase:
+Custom breakpoints, memory dumps and bounded single-step traces work on every phase of every release, with or without a profile:
 
 ```sh
 python3 shcdbg.py replay /tmp/demo_run --phase SHCGEN \
@@ -101,23 +152,21 @@ python3 shcdbg.py replay /tmp/demo_run --phase SHCGEN \
   --limit 20
 ```
 
-### 3. Trace high-level compiler decisions (`decision_trace.py`)
+### 3. Trace high-level SHC 5.1r08 decisions (`decision_trace.py`)
 
-`decision_trace.py` answers the six most common SHC 5.1r08 matching questions directly on any C file:
+`decision_trace.py` answers the most common SHC 5.1r08 matching questions directly on any C file (it refuses other releases):
 
 | Subcommand | What it traces |
 |---|---|
 | `cache` | Per-line `FR`/`R` register cache state, exclusion/preference masks, and winning register (`SHCGEN`) |
-| `template` | Code-generation instruction template matches (`SHCGEN`) |
-| `ordinal` | Global register-colouring priority & quicksort tie-break ordinals (`SHCMDL`) |
+| `match` | Code-generation instruction template matches (`SHCGEN`) |
+| `nodes` | Global register-colouring priority & quicksort tie-break ordinals (`SHCMDL`) |
 | `hoist` | Middle-end hoisted `glbx_cnt` temporaries and tail-call markings (`SHCMDL`) |
 | `order` | Subexpression evaluation order and assignment-hint propagation (`SHCGEN`) |
-| `place` | Initialiser placement and cross-jump merge movement (`SHCMDL`/`SHCGEN`) |
-
-Example:
+| `place` | Initialiser placement and cross-jump merge movement (`SHCMDL`) |
 
 ```sh
-python3 decision_trace.py cache examples/demo.c
+SDK_PATH=~/sdk/shc-v5.1r08-dl python3 decision_trace.py cache examples/demo.c
 ```
 
 ```text
@@ -128,13 +177,10 @@ L18   FR select  excl=00f1 pref=000e  cache: (FR empty) | (R empty)
 L18   cache constant 3f000000 in reg id 16
 L19   FR select  excl=00f8 pref=000f  cache: (FR empty) | (R empty)
        -> FR2
-L19   cache constant 411cf5c3 in reg id 18
-L19   FR select  excl=00f8 pref=000f  cache: FR2=#411cf5c3@6 | (R empty)
-       -> FR1
 ```
 
 ```sh
-python3 decision_trace.py hoist examples/demo.c
+SDK_PATH=~/sdk/shc-v5.1r08-dl python3 decision_trace.py hoist examples/demo.c
 ```
 
 ```text
@@ -143,9 +189,25 @@ glbx_cnt temporaries (function, temp, expression, first source line, uses):
 calls marked tail by SHCMDL (function, line): none
 ```
 
-### 4. Deterministic explanations (`explain.py`)
+### 4. Deterministic explanations (`explain.py`, SHC 5.1r08)
 
-`explain.py` combines multi-phase `wibo-dbg` traces (`SHCGEN`, `SHCASM`, `SHCPEP`, `SHCMDL`) with an aligned diff report (`--diagnosis diagnosis.json`) to emit structured JSONL or text explanations for the first byte divergence (register selection rank tables, FP colouring misses, pool flush anchors, delay-slot rejections, and schedule ordering). See [`docs/explain-map.md`](docs/explain-map.md) for the exact schemas and internal address map.
+`explain.py` combines multi-phase `wibo-dbg` traces (`SHCGEN`, `SHCASM`, `SHCPEP`, `SHCMDL`) with an aligned diff report (`--diagnosis diagnosis.json`) to emit structured JSONL or text explanations for the first byte divergence. See [`docs/explain-map.md`](docs/explain-map.md) for the schemas and the internal address map.
+
+---
+
+## Porting to another SHC release
+
+```sh
+# propose addresses by matching against a verified release of the same host build family
+python3 port_profile.py match ~/sdk/shc-v5.1r32-dl --reference profiles/5.1r13.json \
+    --reference-sdk ~/sdk/shc-v5.1r13-dl --release 5.1r32 --out /tmp/5.1r32.json
+# run every recipe live and check it; --write records the evidence
+python3 port_profile.py verify /tmp/5.1r32.json --sdk ~/sdk/shc-v5.1r32-dl \
+    --compare-sdk ~/sdk/shc-v5.1r13-dl --compare-profile profiles/5.1r13.json --write
+cp /tmp/5.1r32.json profiles/5.1r32.json
+```
+
+[`docs/porting-versions.md`](docs/porting-versions.md) is the step-by-step guide, covering cross-family ports (how 5.1r01 and 5.0r28 were anchored by hand), decoder parameters, coverage sources and the verification rules.
 
 ---
 
@@ -169,11 +231,15 @@ When none of the `WIBODBG_*` variables are set, `wibo-dbg` behaves identically t
 
 ## Running tests
 
-Unit tests cover the wrapper, event/dump decoders, quicksort colouring model, and live SHC 5.1r08 compiler checks (live compiler tests automatically skip if `SDK_PATH` or `wibo-dbg` is not present):
-
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
+
+Unit tests cover the wrapper, profile schema and SHA-256 uniqueness, SHA-256 selection and the unsupported-release message, decoder value locations, the event/dump decoders and the quicksort colouring model. They need no SDK. Live tests run when the compilers are present:
+
+* `tests/test_profiles.py` verifies every profile live against each installed `$SHC_SDK_ROOT/shc-v<release>-dl` (default `~/sdk`). Releases that aren't installed are skipped.
+* The 5.1r08 decision-tracer tests use `SDK_PATH`.
+* All live tests need `$SHCDBG_ROOT/bin/wibo-dbg` and skip without it.
 
 ---
 
@@ -182,23 +248,26 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 | Path | What |
 |---|---|
 | [`wibo.patch`](wibo.patch), [`build_wibo.sh`](build_wibo.sh) | In-process x86 debugger patch on pinned upstream `wibo` + static Linux builder |
-| [`shcdbg.py`](shcdbg.py) | CLI for phase capture, deterministic replay, recipes, and custom breakpoints/traces |
-| [`decode.py`](decode.py) | Decoders for SHC 5.1r08 allocator, FPR, scheduler, delay-slot, and literal-pool events |
-| [`decision_trace.py`](decision_trace.py) | High-level SHC 5.1r08 decision tracers (`cache`, `template`, `ordinal`, `hoist`, `order`, `place`) |
-| [`explain.py`](explain.py) | Multi-phase deterministic divergence explanation engine |
-| [`internals.json`](internals.json), [`decisions.json`](decisions.json) | Hash-pinned SHC 5.1r08 module metadata and decision-point tables (no binaries) |
-| [`docs/internals-and-recipes.md`](docs/internals-and-recipes.md) | Full reference for event formats, recipes, validation, and internal notes |
+| [`shcdbg.py`](shcdbg.py) | CLI for phase capture, deterministic replay, profile-selected recipes (`--list-profiles`) and custom breakpoints/traces |
+| [`profiles/`](profiles/), [`profiles.py`](profiles.py) | One SHA-256-pinned JSON profile per SHC release (symbols, decoder parameters, recipes, live evidence) and their loader/validator |
+| [`port_profile.py`](port_profile.py) | Porting kit: `match` (candidate addresses from a verified release) and `verify` (live checks, evidence) |
+| [`decode.py`](decode.py) | Profile-driven decoders for allocator, FR, scheduler, delay-slot, literal-pool and colouring events |
+| [`decision_trace.py`](decision_trace.py) | High-level SHC 5.1r08 decision tracers (`cache`, `match`, `nodes`, `hoist`, `order`, `place`) |
+| [`explain.py`](explain.py) | Multi-phase deterministic divergence explanation engine (SHC 5.1r08) |
+| [`internals.json`](internals.json), [`decisions.json`](decisions.json) | Hash-pinned SHC 5.1r08 module map and the original recipe table (kept as a fallback map) |
+| [`docs/porting-versions.md`](docs/porting-versions.md) | How to port the recipes to a new SHC release |
+| [`docs/internals-and-recipes.md`](docs/internals-and-recipes.md) | Event formats, recipes, validation and internal notes |
 | [`docs/explain-map.md`](docs/explain-map.md) | Internal SHC 5.1r08 probe map used by `explain.py` |
-| [`examples/demo.c`](examples/demo.c) | Self-contained synthetic C example for trying `shcdbg` and `decision_trace.py` |
+| [`examples/demo.c`](examples/demo.c), [`examples/coverage.c`](examples/coverage.c) | Synthetic sources: the demo, and the companion that reaches every remaining recipe breakpoint |
 | [`tests/`](tests/) | Unit and live-compiler test suites |
 
 ---
 
 ## Credits
 
-- **[decompals/wibo](https://github.com/decompals/wibo)** — the lightweight Win32 runner that `wibo-dbg` patches (MIT notice preserved in [`LICENSE.wibo`](LICENSE.wibo)).
-- **[decomp.me](https://decomp.me)** — maintains the [`decompme/compilers`](https://github.com/decompme/compilers) archive hosting the Hitachi SHC releases.
-- **[reshaped](https://github.com/reshaped)** — [`sonic-adventure`](https://github.com/reshaped/sonic-adventure) and [`sonic-adventure-2`](https://github.com/reshaped/sonic-adventure-2), which helped shape our Dreamcast SHC decompilation workflow.
+- **[decompals/wibo](https://github.com/decompals/wibo)**: the lightweight Win32 runner that `wibo-dbg` patches (MIT notice preserved in [`LICENSE.wibo`](LICENSE.wibo)).
+- **[decomp.me](https://decomp.me)**: maintains the [`decompme/compilers`](https://github.com/decompme/compilers) archive hosting the Hitachi SHC releases.
+- **[reshaped](https://github.com/reshaped)**: [`sonic-adventure`](https://github.com/reshaped/sonic-adventure) and [`sonic-adventure-2`](https://github.com/reshaped/sonic-adventure-2), which helped shape our Dreamcast SHC decompilation workflow.
 
 ## License
 

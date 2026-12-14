@@ -1418,6 +1418,15 @@ def main(argv=None):
         print(json.dumps(stats(args.log_dir or os.environ.get('SHCDBG_EXPLAIN_LOG', LOG_DIR)), indent=2))
         return 0
     if args.log_dir: os.environ['SHCDBG_EXPLAIN_LOG'] = str(args.log_dir)
+    try:
+        # The probe map is SHC 5.1r08's (docs/explain-map.md); refuse other releases.
+        import shcdbg
+        import profiles
+        profiles.require_release(shcdbg.DEFAULT_SDK, ['SHCGEN', 'SHCPEP', 'SHCASM', 'SHCMDL'],
+                                 '5.1r08', 'explain.py')
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     source = Path(args.input)
     if source.is_dir():
         job = json.loads((source/'job.json').read_text())

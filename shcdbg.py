@@ -15,7 +15,9 @@ import shutil
 import subprocess
 import sys
 import signal
-from decode import allocator_calls, describe, schedule_issues, pool_events, delay_acceptances
+from decode import (allocator_calls, describe, describe_fpr, fpr_calls, schedule_issues,
+                    pool_events, delay_acceptances, colouring_groups)
+import profiles
 
 # Debugger builds and run records live outside the repository (tools/shcdbg/build_wibo.sh uses the same root).
 DEFAULT_ROOT = Path(os.environ.get('SHCDBG_ROOT', os.path.expanduser('~/.shcdbg')))
@@ -44,6 +46,8 @@ FLAGS = ['-cpu=sh4', '-endian=little', '-fpu=single', '-division=cpu',
          '-string=const', '-section=p=P,c=C,d=D,b=B']
 PHASES = ['SHC', 'SHCPREP', 'SHCPP', 'SHCPRM', 'SHCFRT', 'SHCMDL', 'SHCGEN',
           'SHCPEP', 'SHCASM', 'SHCTIL']
+DECODED = ('schedule.json', 'pools.json', 'delays.json', 'allocator.json', 'fpr.json',
+           'colouring.json')
 DEBUG_KEYS = ['WIBODBG_LOG', 'WIBODBG_CAPTURE', 'WIBODBG_MODULE', 'WIBODBG_BREAK',
               'WIBODBG_DUMP', 'WIBODBG_TRACE', 'WIBODBG_LIMIT']
 
@@ -94,8 +98,11 @@ def unit_flags(header: str) -> list[str]:
     return result
 
 
-def effective_flags(extra: list[str]) -> list[str]:
+def effective_flags(extra: list[str], drop: list[str] = ()) -> list[str]:
+    """Baseline flags overridden by key; `drop` removes baseline options an older
+    driver rejects (e.g. 5.0r10 predates -fpu and -round)."""
     keys = {x.split('=')[0].lower() for x in extra}
+    keys |= {'-' + d.lstrip('-').split('=')[0].lower() for d in drop}
     return [x for x in FLAGS if x.split('=')[0].lower() not in keys] + extra
 
 
@@ -177,6 +184,62 @@ def select_phase(manifest: dict, name: str) -> tuple[int, dict]:
     return matches[0]
 
 
+def compiler_exe(sdk: Path, module: str) -> Path:
+    """A phase executable in an SHC directory of any layout or file-name case."""
+    found = profiles.find_phase_exe(sdk, module)
+    if found is None:
+        raise ValueError(f'{module.upper()}.EXE not found under {sdk}; pass --sdk the SHC directory')
+    return found
+
+
+def phase_profile(path: Path, explicit: Path | None = None) -> dict | None:
+    """The profile pinning this phase executable's SHA-256 (or --profile FILE), if any."""
+    sha = digest(path)
+    if explicit is not None:
+        profile = json.loads(explicit.read_text())
+        profiles.validate(profile, allow_unverified=True)
+        profile['_path'] = str(explicit)
+        if sha not in {i['sha256'] for i in profile['phases'].values()}:
+            raise ValueError(f'{explicit} does not pin {path} (SHA-256 {sha})')
+        return profile
+    found = profiles.for_sha256(sha)
+    return found[0] if found else None
+
+
+def legacy_recipe(sha: str, name: str) -> dict | None:
+    """decisions.json (the original 5.1r08 recipe table) as a fallback map."""
+    legacy = Path(__file__).with_name('decisions.json')
+    if not legacy.is_file():
+        return None
+    recipe = json.loads(legacy.read_text())['recipes'].get(name)
+    return recipe if recipe and recipe['sha256'] == sha else None
+
+
+def profile_recipe(path: Path, phase: str, name: str, explicit: Path | None = None,
+                   allow_unverified: bool = False) -> dict:
+    """Select the recipe from the profile whose phase SHA-256 matches, or explain."""
+    sha = digest(path)
+    profile = phase_profile(path, explicit)
+    if profile is None:
+        legacy = legacy_recipe(sha, name)
+        if legacy is not None:
+            return legacy
+        raise profiles.UnsupportedRelease(profiles.unsupported_message(phase, sha, path, name))
+    pinned = next(ph for ph, i in profile['phases'].items() if i['sha256'] == sha)
+    if pinned.upper() != phase.upper():
+        raise ValueError(f'{path} is the {profile["release"]} {pinned}.EXE, not {phase}.EXE')
+    recipe = profile['recipes'].get(name)
+    if recipe is None or not (recipe['verified'] or allow_unverified):
+        why = profile.get('unsupported', {}).get(name, 'not verified for this release')
+        ok = sorted(n for n, r in profile['recipes'].items() if r['verified'])
+        raise ValueError(f'Recipe {name!r} is not available for SHC {profile["release"]}: {why}\n'
+                         f'Verified recipes for {profile["release"]}: {", ".join(ok) or "none"}\n'
+                         'Manual --break/--trace/--dump still work on this release.')
+    if recipe['phase'].upper() != phase.upper():
+        raise ValueError(f"Recipe {name} runs in {recipe['phase']}, not --phase {phase}")
+    return dict(recipe, sha256=sha, release=profile['release'])
+
+
 def recipes(args) -> dict:
     if args.point:
         data = json.loads(args.map.read_text())
@@ -189,14 +252,21 @@ def recipes(args) -> dict:
                 'breaks': [entry['start']], 'dumps': [], 'description': entry['summary']}
     if not args.recipe:
         return {}
-    data = json.loads(args.map.read_text())
-    recipe = data['recipes'][args.recipe]
+    if args.map is None:
+        if args.recipe_phase_path is None:
+            raise ValueError('Recipe needs the phase executable')
+        recipe = profile_recipe(args.recipe_phase_path, args.phase, args.recipe,
+                                args.profile, args.allow_unverified)
+    else:
+        data = json.loads(args.map.read_text())
+        recipe = data['recipes'][args.recipe]
     if recipe['phase'].upper() != args.phase.upper():
-        raise ValueError('Recipe phase differs from --phase')
+        raise ValueError(f"Recipe {args.recipe} runs in {recipe['phase']}, not --phase {args.phase}")
     return recipe
 
 
-def report(out: Path, manifest: dict, phase: dict, ev: list[dict], comparison: dict) -> str:
+def report(out: Path, manifest: dict, phase: dict, ev: list[dict], comparison: dict,
+           explicit: Path | None = None, allow_unverified: bool = False) -> str:
     hits = [e for e in ev if e['event'] in ('break', 'instruction')]
     lines = [f"SHC debugger: {phase['module']}", '',
              f"Source SHA-256: {manifest['source_sha256']}",
@@ -206,26 +276,45 @@ def report(out: Path, manifest: dict, phase: dict, ev: list[dict], comparison: d
              f"Captured {len(hits)} breakpoint/instruction events.", '',
              'Exact guest command line:', phase['command_line'], '',
              'Events (guest x86 registers; SH-4 register IDs live in compiler data):']
-    known = json.loads(Path(__file__).with_name('decisions.json').read_text())
-    pinned = known['recipes']['registers']['sha256']
-    calls = (allocator_calls(ev) if phase['module'].upper() == 'SHCGEN.EXE'
-             and manifest['compiler_sha256'].get(phase['path']) == pinned else [])
+    profile = phase_profile(Path(phase['path']), explicit)
+    module = phase['module'].upper()
+    if profile is not None:
+        lines.insert(2, f"Profile: SHC {profile['release']} ({Path(profile['_path']).name})")
+        lines.insert(3, '')
+    else:
+        lines.insert(2, 'Profile: none for this phase SHA-256 (raw events only; see --list-profiles)')
+        lines.insert(3, '')
+    usable = (lambda recipe: profile is not None and recipe in profile['recipes']
+              and (profile['recipes'][recipe]['verified'] or allow_unverified))
+    calls = allocator_calls(ev, profile) if module == 'SHCGEN.EXE' and usable('registers') else []
     if calls:
         (out / 'allocator.json').write_text(json.dumps(calls, indent=2) + '\n')
-        lines += describe(calls) + ['']
-    else:
-        (out / 'allocator.json').unlink(missing_ok=True)
-    if phase['module'].upper() == 'SHCASM.EXE' and manifest['compiler_sha256'].get(phase['path']) == known['recipes']['schedule']['sha256']:
-        issues = schedule_issues(ev)
-        pools = pool_events(ev)
+        lines += describe(calls, profile['release']) + ['']
+    fprs = fpr_calls(ev, profile) if module == 'SHCGEN.EXE' and usable('fp-registers') else []
+    if fprs:
+        (out / 'fpr.json').write_text(json.dumps(fprs, indent=2) + '\n')
+        lines += describe_fpr(fprs, profile['decoder']['fp-registers']['fr_base_id']) + ['']
+    if module == 'SHCMDL.EXE' and usable('colouring'):
+        groups = colouring_groups(ev, profile)
+        if groups:
+            (out / 'colouring.json').write_text(json.dumps(groups, indent=2) + '\n')
+            lines += ['SHCMDL global colouring (sorted node priorities; colour commits):']
+            for g in groups:
+                lines.append(f"group {g['group']}: {g['node_count']} nodes, priorities "
+                             + ' '.join(str(n.get('priority', '?')) for n in g['sorted']))
+                lines += [f"    {c['bank']} colour {c['colour']} -> {c['register']}" for c in g['commits']]
+            lines.append('')
+    if module == 'SHCASM.EXE' and (usable('schedule') or usable('pools')):
+        issues = schedule_issues(ev, profile) if usable('schedule') else []
+        pools = pool_events(ev, profile) if usable('pools') else []
         if issues:
             (out / 'schedule.json').write_text(json.dumps(issues, indent=2) + '\n')
             lines += ['SH4 issue selections:'] + [str(x) for x in issues] + ['']
         if pools:
             (out / 'pools.json').write_text(json.dumps(pools, indent=2) + '\n')
             lines += ['Literal pool emission:'] + [str(x) for x in pools] + ['']
-    if phase['module'].upper() == 'SHCPEP.EXE' and manifest['compiler_sha256'].get(phase['path']) == known['recipes']['delay-slot']['sha256']:
-        accepted = delay_acceptances(ev)
+    if module == 'SHCPEP.EXE' and usable('delay-slot'):
+        accepted = delay_acceptances(ev, profile)
         if accepted:
             (out / 'delays.json').write_text(json.dumps(accepted, indent=2) + '\n')
             lines += ['Delay-slot acceptance stores:'] + [str(x) for x in accepted] + ['']
@@ -244,6 +333,7 @@ def report(out: Path, manifest: dict, phase: dict, ev: list[dict], comparison: d
 def replay(args, out: Path, manifest: dict) -> None:
     check_inputs(manifest)
     index, phase = select_phase(manifest, args.phase)
+    args.recipe_phase_path = Path(phase['path'])
     recipe = recipes(args)
     if recipe.get('sha256') and digest(Path(phase['path'])) != recipe['sha256']:
         raise ValueError('Recipe compiler hash does not match the loaded phase')
@@ -253,7 +343,7 @@ def replay(args, out: Path, manifest: dict) -> None:
     env.update(phase['environment'])
     log = out / 'replay_events.jsonl'
     log.unlink(missing_ok=True)
-    for stale in ('schedule.json', 'pools.json', 'delays.json', 'allocator.json'):
+    for stale in DECODED:
         (out / stale).unlink(missing_ok=True)
     env.update(WIBODBG_LOG=str(log), WIBODBG_MODULE=args.phase,
                WIBODBG_LIMIT=str(args.limit))
@@ -266,6 +356,7 @@ def replay(args, out: Path, manifest: dict) -> None:
     if args.trace:
         env['WIBODBG_TRACE'] = args.trace
     (out / 'debug_config.json').write_text(json.dumps({'phase': args.phase, 'recipe': args.recipe,
+        'release': recipe.get('release'),
         'point': args.point, 'breaks': breaks, 'dumps': dumps, 'trace': args.trace,
         'limit': args.limit, 'description': recipe.get('description')}, indent=2) + '\n')
     command = [str(args.wibo), '--cmdline', phase['command_line'], phase['path']]
@@ -311,7 +402,7 @@ def replay(args, out: Path, manifest: dict) -> None:
         if not comparison['assembly_identical']:
             comparison['status'] = 'DIFFERS: final assembly'
     (out / 'replay_comparison.json').write_text(json.dumps(comparison, indent=2) + '\n')
-    text = report(out, manifest, phase, ev, comparison)
+    text = report(out, manifest, phase, ev, comparison, args.profile, args.allow_unverified)
     (out / 'report.txt').write_text(text)
     print(text)
     if comparison['status'].startswith('DIFFERS'):
@@ -327,7 +418,12 @@ def run(args) -> None:
     header = args.unit_header
     if header is None and data.startswith(b'/* @unit'):
         header = data.decode().splitlines()[0]
-    flags = effective_flags(unit_flags(header or ''))
+    flags = effective_flags(unit_flags(header or ''), args.drop_flag)
+    driver = compiler_exe(args.sdk, 'SHC')
+    if args.recipe and args.map is None:
+        # Refuse an unsupported release before spending a compile.
+        profile_recipe(compiler_exe(args.sdk, args.phase), args.phase, args.recipe,
+                       args.profile, args.allow_unverified)
     out = args.out.resolve() if args.out else DEFAULT_ROOT / 'runs' / datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True, exist_ok=False)
     work = out / 'work'
@@ -337,15 +433,16 @@ def run(args) -> None:
     # Preserve the original basename for local include and source diagnostics.
     shutil.copyfile(src, work / src.name)
     env = debug_env()
-    env.update(SHC_LIB=win(args.sdk), SHC_INC=win(args.sdk), SHC_TMP=win(work / 'tmp'),
+    env.update(SHC_LIB=win(driver.parent), SHC_INC=win(driver.parent), SHC_TMP=win(work / 'tmp'),
                WIBODBG_LOG=str(out / 'capture_events.jsonl'), WIBODBG_CAPTURE=str(out / 'capture'))
     # Includes resolve from the input's source directory. Local files remain read-only inputs.
     (work / 'include').symlink_to(src.parent, target_is_directory=True)
     flags += ['-include=include']
-    command = [str(args.wibo), str(args.sdk / 'SHC.EXE'), src.name,
+    command = [str(args.wibo), str(driver), src.name,
                '-code=asm', '-object=output.s', *flags]
     with locked(out):
-        compiler_sha = {str(p): digest(p) for p in args.sdk.glob('*.EXE')}
+        compiler_sha = {str(p): digest(p) for p in sorted(driver.parent.iterdir())
+                        if p.suffix.upper() == '.EXE' and p.is_file()}
         call(command, work, env, out / 'compile.log')
         assembly = work / 'output.s'
         if not assembly.is_file():
@@ -366,20 +463,41 @@ def run(args) -> None:
         raise RuntimeError('Source changed during compilation')
 
 
+def list_profiles() -> str:
+    lines = [f'shcdbg profiles ({profiles.PROFILE_DIR}):', '']
+    for p in sorted(profiles.load_all(), key=lambda p: profiles.release_key(p['release'])):
+        lines.append(f"SHC {p['release']}  {p['label']}")
+        for phase, info in p['phases'].items():
+            recipes_for = [n for n, r in p['recipes'].items() if r['phase'] == phase and r['verified']]
+            lines.append(f"    {phase:7s} {info['sha256'][:16]}  {', '.join(recipes_for) or '-'}")
+        for name, why in p.get('unsupported', {}).items():
+            lines.append(f'    not available: {name} ({why})')
+        lines.append('')
+    lines += ['Raw run/replay with --break/--trace/--dump works on every SHC release without a profile.',
+              f'Add a release: port_profile.py + {profiles.PORTING_DOC}.']
+    return '\n'.join(lines)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest='action', required=True)
+    parser.add_argument('--list-profiles', action='store_true',
+                        help='list supported SHC releases, phase SHA-256 prefixes and verified recipes')
+    sub = parser.add_subparsers(dest='action')
     for action in ('run', 'replay'):
         p = sub.add_parser(action)
         if action == 'run':
             p.add_argument('source', type=Path)
             p.add_argument('--unit-header')
+            p.add_argument('--drop-flag', action='append', default=[], metavar='NAME',
+                           help='omit a baseline option, e.g. --drop-flag fpu --drop-flag round for 5.0r10')
             p.add_argument('--out', type=Path, help='new retained artifact directory')
-            p.add_argument('--sdk', type=Path, default=DEFAULT_SDK)
+            p.add_argument('--sdk', type=Path, default=DEFAULT_SDK,
+                           help='SHC directory (any layout; e.g. ~/sdk/shc-v5.0r26-dl)')
         else:
             p.add_argument('directory', type=Path)
         p.add_argument('--wibo', type=Path, default=DEFAULT_ROOT / 'bin/wibo-dbg')
-        p.add_argument('--phase', choices=PHASES, default='SHCGEN')
+        p.add_argument('--phase', type=str.upper, choices=PHASES,
+                       help='phase to replay (default: the recipe\'s phase, else SHCGEN)')
         p.add_argument('--break', dest='breaks', action='append', default=[],
                        help='VA or +RVA; repeat or comma-separate')
         p.add_argument('--dump', action='append', default=[], help='eax+0x20:64, esp:128, or 0xADDRESS:SIZE')
@@ -389,12 +507,24 @@ def main(argv=None) -> int:
         names.add_argument('--recipe')
         names.add_argument('--point', help='entry name in an internals map supplied with --map')
         p.add_argument('--map', type=Path, help='recipes JSON or static internals map')
+        p.add_argument('--profile', type=Path,
+                       help='use this profile JSON (must pin the phase SHA-256) instead of profiles/')
+        p.add_argument('--allow-unverified', action='store_true',
+                       help='run/decode recipes marked "verified": false (porting only)')
     args = parser.parse_args(argv)
+    if args.list_profiles:
+        print(list_profiles())
+        return 0
+    if args.action is None:
+        parser.error('choose run or replay (or --list-profiles)')
     try:
+        if args.phase is None:
+            args.phase = profiles.RECIPE_PHASE.get(args.recipe, 'SHCGEN')
         if args.limit < 1 or args.limit > 1000000:
             raise ValueError('--limit must be 1..1000000')
         args.wibo = args.wibo.resolve()
-        args.map = args.map or Path(__file__).with_name('internals.json' if args.point else 'decisions.json')
+        if args.point and args.map is None:
+            args.map = Path(__file__).with_name('internals.json')
         if args.action == 'run':
             args.sdk = args.sdk.resolve()
             run(args)
@@ -403,6 +533,9 @@ def main(argv=None) -> int:
             manifest = json.loads((out / 'manifest.json').read_text())
             with locked(out):
                 replay(args, out, manifest)
+    except profiles.UnsupportedRelease as e:
+        print(f'shcdbg: {e}', file=sys.stderr)
+        return 2
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as e:
         print(f'shcdbg: {e}', file=sys.stderr)
         return 1

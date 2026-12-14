@@ -1,0 +1,665 @@
+{
+  "format": 1,
+  "release": "5.0r28",
+  "label": "Hitachi SHC 5.0 Release 28 (decompme shc-v5.0r28); ported from 5.0r31 (SHCASM is a frame-pointer build)",
+  "phases": {
+    "SHCGEN": {
+      "sha256": "ac9dfe8b36a7739e4d0f01768f79c588a76fc6010444d6729141c3772c673b11"
+    },
+    "SHCPEP": {
+      "sha256": "da81d4540386e343c8a139d7a914c24e28abaf9538180e98339cb1d0a5557ef9"
+    },
+    "SHCASM": {
+      "sha256": "0c92ec0a931a8ac3b97a094616b347fd936852f62db7371aa5474120821afcb0"
+    },
+    "SHCMDL": {
+      "sha256": "f39bb0897700e4df2f3cb6bb6df752f3730cd12b9d64ed0440f0353d0ae7c5bc"
+    }
+  },
+  "symbols": {
+    "SHCGEN": {
+      "alloc_entry": {
+        "kind": "code",
+        "address": "0x430ad0",
+        "note": "temporary_gpr_select entry"
+      },
+      "alloc_score": {
+        "kind": "code",
+        "address": "0x430bd3",
+        "note": "after the GPR rank classifier (rank, register: decoder.registers)"
+      },
+      "alloc_select": {
+        "kind": "code",
+        "address": "0x430c8b",
+        "note": "GPR winner commit"
+      },
+      "alloc_write": {
+        "kind": "code",
+        "address": "0x405624",
+        "note": "template register-slot write (GPR)"
+      },
+      "fr_entry": {
+        "kind": "code",
+        "address": "0x430ce0",
+        "note": "temporary_fpr_select entry"
+      },
+      "fr_score": {
+        "kind": "code",
+        "address": "0x430d96",
+        "note": "after the FR rank classifier (rank, internal id 16..31)"
+      },
+      "fr_select": {
+        "kind": "code",
+        "address": "0x430e42",
+        "note": "FR winner commit"
+      },
+      "fr_write_a": {
+        "kind": "code",
+        "address": "0x4055a6",
+        "note": "template register-slot write (FR, first attempt)"
+      },
+      "fr_write_b": {
+        "kind": "code",
+        "address": "0x4055c3",
+        "note": "template register-slot write (FR, second attempt after the first fails)"
+      },
+      "last_register": {
+        "kind": "data",
+        "address": "0x45fd60",
+        "note": "u8 internal id of the last temporary selected (either bank)",
+        "size": 1
+      },
+      "fr_extra": {
+        "kind": "data",
+        "address": "0x45fd74",
+        "note": "u16 extra FR exclusion state",
+        "size": 2
+      },
+      "gpr_cache": {
+        "kind": "data",
+        "address": "0x45fd80",
+        "note": "GPR R0..R3 register cache, 24-byte entries",
+        "size": 4
+      },
+      "fr_cache": {
+        "kind": "data",
+        "address": "0x460da0",
+        "note": "FR0..FR3 register cache, 24-byte entries",
+        "size": 4
+      }
+    },
+    "SHCPEP": {
+      "delay_backward": {
+        "kind": "code",
+        "address": "0x4065a0",
+        "note": "backward delay-slot candidate analysis entry ([esp+4] node block, [esp+8] candidate)"
+      },
+      "delay_gate_a": {
+        "kind": "code",
+        "address": "0x406da2",
+        "note": "a400 workaround gate (options bit 0x400)"
+      },
+      "delay_accept": {
+        "kind": "code",
+        "address": "0x406e17",
+        "note": "acceptance flag store on the candidate record (flags | 0x40)"
+      },
+      "delay_forward": {
+        "kind": "code",
+        "address": "0x407330",
+        "note": "forward (join successor) delay-slot analysis entry"
+      },
+      "delay_forward_end": {
+        "kind": "code",
+        "address": "0x407790",
+        "note": "forward join fill routine entry"
+      },
+      "pep_state_a": {
+        "kind": "data",
+        "address": "0x42bc80",
+        "note": "candidate modified-register masks (2 words)",
+        "size": 4
+      },
+      "pep_state_b": {
+        "kind": "data",
+        "address": "0x42aaa0",
+        "note": "candidate referenced-or-modified masks (2 words)",
+        "size": 4
+      },
+      "pep_state_c": {
+        "kind": "data",
+        "address": "0x42c2d8",
+        "note": "crossed-instruction modified / referenced masks (4 words)",
+        "size": 4
+      }
+    },
+    "SHCASM": {
+      "pool_writer_call": {
+        "kind": "code",
+        "address": "0x429f7f",
+        "note": "call to the pool writer after the pool-after flag and non-empty list checks"
+      },
+      "pool_flush": {
+        "kind": "code",
+        "address": "0x42e59b",
+        "note": "literal pool flush entry"
+      },
+      "pool_constant": {
+        "kind": "code",
+        "address": "0x42e84d",
+        "note": "pool constant emitter entry (stack: return, value, expression, width code)"
+      },
+      "sched_issue_first": {
+        "kind": "code",
+        "address": "0x40cda9",
+        "note": "first SH4 issue selection commit"
+      },
+      "sched_issue_second": {
+        "kind": "code",
+        "address": "0x40d03a",
+        "note": "second SH4 issue selection commit"
+      },
+      "output_offset": {
+        "kind": "data",
+        "address": "0x44a3a0",
+        "note": "u32 output code count (pool offsets)",
+        "size": 4
+      },
+      "pool_long_list": {
+        "kind": "data",
+        "address": "0x44f210",
+        "note": "literal pool list descriptor",
+        "size": 4
+      },
+      "sched_last": {
+        "kind": "data",
+        "address": "0x44a3c0",
+        "note": "scheduler window size / last index",
+        "size": 4
+      },
+      "sched_ready": {
+        "kind": "data",
+        "address": "0x44f070",
+        "note": "ready rows, stride 12",
+        "size": 4
+      },
+      "sched_window": {
+        "kind": "data",
+        "address": "0x44d250",
+        "note": "scheduling window records (stride and field offsets in decoder.schedule)",
+        "records": true,
+        "size": 4
+      },
+      "sched_window_tail": {
+        "kind": "data",
+        "address": "0x44e250",
+        "note": "scheduling window records continued",
+        "derived_from": "sched_window",
+        "offset": 4096,
+        "records": true,
+        "size": 4
+      }
+    },
+    "SHCMDL": {
+      "colour_sort_before": {
+        "kind": "code",
+        "address": "0x4052cc",
+        "note": "call of the priority quicksort (node array in creation order)"
+      },
+      "colour_sort_after": {
+        "kind": "code",
+        "address": "0x4052d1",
+        "note": "after the priority quicksort"
+      },
+      "colour_commit_r": {
+        "kind": "code",
+        "address": "0x405ab5",
+        "note": "integer colour commit (node, colour: decoder.colouring)"
+      },
+      "colour_commit_fr": {
+        "kind": "code",
+        "address": "0x406010",
+        "note": "FP colour commit (node, colour: decoder.colouring)"
+      },
+      "colour_serialize_fr": {
+        "kind": "code",
+        "address": "0x42033f",
+        "note": "serializer read of the FP colour->register table"
+      },
+      "colour_serialize_r": {
+        "kind": "code",
+        "address": "0x420355",
+        "note": "serializer read of the integer colour->register table"
+      },
+      "colour_table_r": {
+        "kind": "data",
+        "address": "0x4405d8",
+        "note": "pointer to the integer colour->register table",
+        "size": 4
+      },
+      "colour_table_fr": {
+        "kind": "data",
+        "address": "0x450814",
+        "note": "pointer to the FP colour->register table",
+        "size": 4
+      },
+      "colour_node_count": {
+        "kind": "data",
+        "address": "0x4485e8",
+        "note": "u32 number of colouring nodes",
+        "size": 4
+      },
+      "colour_nodes": {
+        "kind": "data",
+        "address": "0x4405e4",
+        "note": "array of colouring node pointers",
+        "size": 4
+      }
+    }
+  },
+  "decoder": {
+    "registers": {
+      "score_register": "ebx",
+      "score_class_register": "eax",
+      "select_register": "esp+0x12:2",
+      "write_register": "eax",
+      "write_slot_base_register": "esi",
+      "write_slot_index_register": "ebp",
+      "node_dump": 2,
+      "node_line_offset": 10
+    },
+    "fp-registers": {
+      "score_register": "esi",
+      "score_class_register": "eax",
+      "select_register": "ebx",
+      "write_register": "eax",
+      "node_dump": 2,
+      "node_line_offset": 10,
+      "fr_base_id": 16
+    },
+    "delay-slot": {
+      "record_register": "esi",
+      "flags_offset": 1,
+      "flags_or": 64
+    },
+    "pools": {
+      "width_codes": {
+        "1": 2,
+        "2": 4
+      }
+    },
+    "schedule": {
+      "first_index_register": "esp+0x18:1",
+      "second_index_stack": 16,
+      "cycle_stack": 64,
+      "record_stride": 224,
+      "opcode_offset": 0,
+      "latency_offset": 80,
+      "issue_class_offset": 81,
+      "priority_offset": 84
+    },
+    "colouring": {
+      "r_commit_node_register": "eax",
+      "fr_commit_node_register": "ecx",
+      "r_commit_colour_register": "esi",
+      "fr_commit_colour_register": "ebx",
+      "serialize_operand_register": "edi",
+      "serialize_colour_register": "esi",
+      "node_kind_offset": 2,
+      "node_weight_offset": 4,
+      "node_priority_offset": 8,
+      "max_nodes": 48,
+      "fr_base_id": 16
+    }
+  },
+  "recipes": {
+    "registers": {
+      "phase": "SHCGEN",
+      "breaks": [
+        "0x430ad0",
+        "0x430bd3",
+        "0x430c8b",
+        "0x405624"
+      ],
+      "dumps": [
+        "0x45fd60:32",
+        "0x45fd80:96",
+        "[esp+0x60]:48"
+      ],
+      "description": "temporary_gpr_select: entry (stack: return, exclusion mask, preferred mask, order), candidate rank, winner, and the template register-slot write. Guest registers/stack slots per release are in decoder.registers; the IR node dump (node_dump) is valid at the template write.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 70,
+        "breaks_hit": {
+          "0x405624": 12,
+          "0x430ad0": 70,
+          "0x430bd3": 639,
+          "0x430c8b": 70
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 15,
+            "events": 207,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "207/207",
+            "dump_windows_identical_5.0r31": "207/207"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 55,
+            "events": 584,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "584/584",
+            "dump_windows_identical_5.0r31": "584/584"
+          }
+        }
+      }
+    },
+    "delay-slot": {
+      "phase": "SHCPEP",
+      "breaks": [
+        "0x4065a0",
+        "0x406da2",
+        "0x406e17",
+        "0x407330",
+        "0x407790"
+      ],
+      "dumps": [
+        "esi:28",
+        "[esp+4]:64",
+        "[esp+8]:32",
+        "0x42bc80:8",
+        "0x42aaa0:8",
+        "0x42c2d8:16"
+      ],
+      "description": "Backward and forward delay-slot analysis entries, the a400 workaround gate, the acceptance store (record flags | 0x40 = filled delay slot) and the forward join decision. Dependency masks: pep_state_*.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 8,
+        "breaks_hit": {
+          "0x4065a0": 13,
+          "0x406da2": 8,
+          "0x406e17": 8,
+          "0x407330": 5,
+          "0x407790": 1
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 2,
+            "events": 10,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "10/10",
+            "dump_windows_identical_5.0r31": "10/10"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 6,
+            "events": 25,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "25/25",
+            "dump_windows_identical_5.0r31": "25/25"
+          }
+        }
+      }
+    },
+    "pools": {
+      "phase": "SHCASM",
+      "breaks": [
+        "0x429f7f",
+        "0x42e59b",
+        "0x42e84d"
+      ],
+      "dumps": [
+        "0x44a3a0:32",
+        "0x44f210:8"
+      ],
+      "description": "Literal pool writer call, pool flush and constant emitter (stack: return, value, expression, width code 1=word 2=long); output code count at output_offset.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 10,
+        "breaks_hit": {
+          "0x429f7f": 3,
+          "0x42e59b": 3,
+          "0x42e84d": 7
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 4,
+            "events": 5,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "5/5",
+            "dump_windows_identical_5.0r31": "5/5"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 6,
+            "events": 8,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "8/8",
+            "dump_windows_identical_5.0r31": "8/8"
+          }
+        }
+      }
+    },
+    "schedule": {
+      "phase": "SHCASM",
+      "breaks": [
+        "0x40cda9",
+        "0x40d03a"
+      ],
+      "dumps": [
+        "0x44a3c0:4",
+        "0x44f070:384",
+        "0x44d250:4096",
+        "0x44e250:3072"
+      ],
+      "description": "SH4 issue selections (first and second issue). Window records at sched_window with the stride and field offsets in decoder.schedule; ready rows (stride 12) at sched_ready.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 239,
+        "breaks_hit": {
+          "0x40cda9": 170,
+          "0x40d03a": 69
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 62,
+            "events": 62,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": false,
+            "globals_match_5.0r31": "57/62",
+            "dump_windows_identical_5.0r31": "27/62"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 177,
+            "events": 177,
+            "same_assembly_as_5.0r31": false
+          }
+        }
+      }
+    },
+    "fp-registers": {
+      "phase": "SHCGEN",
+      "breaks": [
+        "0x430ce0",
+        "0x430d96",
+        "0x430e42",
+        "0x4055a6",
+        "0x4055c3"
+      ],
+      "dumps": [
+        "0x45fd60:32",
+        "0x45fd74:2",
+        "[esp+0x60]:48",
+        "0x460da0:96"
+      ],
+      "description": "temporary_fpr_select: entry (stack: return, forbidden FR mask, preferred FR mask), candidate rank (internal ids 16..31), winner, and both caller template-slot writes. explain.py combines it with the registers recipe on 5.1r08.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 52,
+        "breaks_hit": {
+          "0x4055a6": 45,
+          "0x4055c3": 1,
+          "0x430ce0": 52,
+          "0x430d96": 201,
+          "0x430e42": 50
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 13,
+            "events": 172,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "172/172",
+            "dump_windows_identical_5.0r31": "172/172"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 39,
+            "events": 177,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "177/177",
+            "dump_windows_identical_5.0r31": "177/177"
+          }
+        }
+      }
+    },
+    "colouring": {
+      "phase": "SHCMDL",
+      "breaks": [
+        "0x4052cc",
+        "0x4052d1",
+        "0x405ab5",
+        "0x406010",
+        "0x42033f",
+        "0x420355"
+      ],
+      "dumps": [
+        "0x4405d8:4",
+        "0x450814:4",
+        "[0x4405d8]:12",
+        "[0x450814]:12",
+        "0x4485e8:4",
+        "0x4405e4:192",
+        "[0x4405e4+0]:12",
+        "[0x4405e4+4]:12",
+        "[0x4405e4+8]:12",
+        "[0x4405e4+12]:12",
+        "[0x4405e4+16]:12",
+        "[0x4405e4+20]:12",
+        "[0x4405e4+24]:12",
+        "[0x4405e4+28]:12",
+        "[0x4405e4+32]:12",
+        "[0x4405e4+36]:12",
+        "[0x4405e4+40]:12",
+        "[0x4405e4+44]:12",
+        "[0x4405e4+48]:12",
+        "[0x4405e4+52]:12",
+        "[0x4405e4+56]:12",
+        "[0x4405e4+60]:12",
+        "[0x4405e4+64]:12",
+        "[0x4405e4+68]:12",
+        "[0x4405e4+72]:12",
+        "[0x4405e4+76]:12",
+        "[0x4405e4+80]:12",
+        "[0x4405e4+84]:12",
+        "[0x4405e4+88]:12",
+        "[0x4405e4+92]:12",
+        "[0x4405e4+96]:12",
+        "[0x4405e4+100]:12",
+        "[0x4405e4+104]:12",
+        "[0x4405e4+108]:12",
+        "[0x4405e4+112]:12",
+        "[0x4405e4+116]:12",
+        "[0x4405e4+120]:12",
+        "[0x4405e4+124]:12",
+        "[0x4405e4+128]:12",
+        "[0x4405e4+132]:12",
+        "[0x4405e4+136]:12",
+        "[0x4405e4+140]:12",
+        "[0x4405e4+144]:12",
+        "[0x4405e4+148]:12",
+        "[0x4405e4+152]:12",
+        "[0x4405e4+156]:12",
+        "[0x4405e4+160]:12",
+        "[0x4405e4+164]:12",
+        "[0x4405e4+168]:12",
+        "[0x4405e4+172]:12",
+        "[0x4405e4+176]:12",
+        "[0x4405e4+180]:12",
+        "[0x4405e4+184]:12",
+        "[0x4405e4+188]:12"
+      ],
+      "description": "SHCMDL global colouring: priority sort before/after over the node array, integer and FP colour commits resolved through the colour->register tables, and the serializer reads.",
+      "verified": true,
+      "verification": {
+        "method": "port_profile.py verify (live wibo-dbg replay)",
+        "assembly_identical": true,
+        "decoded": 6,
+        "breaks_hit": {
+          "0x4052cc": 6,
+          "0x4052d1": 6,
+          "0x405ab5": 9,
+          "0x406010": 17,
+          "0x42033f": 20,
+          "0x420355": 24
+        },
+        "sources": {
+          "examples/demo.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "79e93fbd4316dcdb60b4c99205b2abec5304ee5acc3e4bcce67d8cc6c7ab01b9",
+            "decoded": 1,
+            "events": 15,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "15/15",
+            "dump_windows_identical_5.0r31": "15/15"
+          },
+          "examples/coverage.c": {
+            "assembly_identical": true,
+            "assembly_sha256": "ea5c0564f4cfcada23f53c37018dbbc5e2aeac5a6c9b275c91e50d0d6b5387ac",
+            "decoded": 5,
+            "events": 67,
+            "same_assembly_as_5.0r31": false,
+            "matches_5.0r31_decoded": true,
+            "globals_match_5.0r31": "67/67",
+            "dump_windows_identical_5.0r31": "67/67"
+          }
+        }
+      }
+    }
+  }
+}

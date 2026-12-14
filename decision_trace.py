@@ -53,7 +53,8 @@ ascending key order (constant value, symbol ordinal; a constant before a symbol 
 key); variable nodes are created first and their order does not follow declarations.
 
 The run uses the repository compiler flags and the unit header (first line or --header);
-no target compile is spent. Addresses are SHC 5.1 Release08 (hash-pinned by shcdbg).
+no target compile is spent. Addresses are SHC 5.1 Release08: the tool refuses any other
+SHCGEN/SHCMDL (SHA-256 check) and points to the profile-driven shcdbg.py recipes instead.
 """
 import argparse
 import contextlib
@@ -67,6 +68,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import shcdbg  # noqa: E402
+import profiles  # noqa: E402
 from decode import read_dump  # noqa: E402
 
 DEFAULT_HEADER = '/* @unit 0c000000-0c000100 @fill 00 */'
@@ -642,6 +644,12 @@ def main(argv=None):
     ap.add_argument('--simulate', action='store_true')
     ap.add_argument('--dump', action='store_true', help='hoist: print the full SHCMDL dumps')
     a = ap.parse_args(argv)
+    try:
+        # Every address below is SHC 5.1r08's; other releases get shcdbg.py recipes.
+        profiles.require_release(shcdbg.DEFAULT_SDK, ['SHCGEN', 'SHCMDL'], '5.1r08', 'decision_trace.py')
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     src = Path(a.source).resolve()
     first = src.read_text().splitlines()[0] if src.read_text() else ''
     header = a.header or (first if first.startswith('/* @unit') else DEFAULT_HEADER)

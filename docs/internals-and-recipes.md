@@ -1,10 +1,17 @@
 # Watching SHC on Linux
 
-`shcdbg.py` captures the Release08 driver's phase commands and inputs, replays a
+`shcdbg.py` captures an SHC driver's phase commands and inputs, replays a
 chosen phase under a separate `wibo-dbg`, and reports x86 breakpoints, SH-4
-register-allocation decisions, scheduling selections, delay-slot acceptance
-stores and literal-pool emission. No gdb or system installation is needed.
-The existing `wibo` on `PATH` and the SDK are unchanged.
+register-allocation decisions, FR temporaries, scheduling selections, delay-slot
+acceptance stores, literal-pool emission and SHCMDL global colouring. No gdb or
+system installation is needed. The existing `wibo` on `PATH` and the SDK are
+unchanged.
+
+Recipes are selected from `profiles/<release>.json` by the SHA-256 of the replayed
+phase executable; ten releases (5.0r26 to 5.1r13) are profiled. The phase-level
+observations below are from 5.1r08 (whose static map is `internals.json`).
+Other releases use the same recipes at their own addresses. See the README's
+support matrix and [porting-versions.md](porting-versions.md).
 
 ## Build
 
@@ -181,10 +188,15 @@ The explanation integration refreshes that snapshot from the supplied map, SHA-2
 adding state layouts, opcode signatures and the scheduler comparator notes.
 Its static confidence labels are preserved; our dynamic evidence is separate.
 Use `--point NAME --map /path/to/shc-r08-map.json` to break at any named entry,
-or command-line addresses for new discoveries. `decisions.json` supplies
-convenient multi-point recipes, rejects a different compiler hash, and records
-what has actually been hit. Automatic decoders also require the pinned phase
-hash. These are analyst names, not recovered compiler symbols.
+or command-line addresses for new discoveries. The release profiles
+(`profiles/*.json`) supply the multi-point recipes. A recipe or automatic
+decoder runs only on a phase executable whose SHA-256 a profile pins; each
+profile records the live evidence of what was hit. `decisions.json` (the
+original 5.1r08 recipe table) remains as a fallback map and for `--map`. These
+are analyst names, not recovered compiler symbols. `004104b1` (the a400
+conditional-candidate rejection) was found statically and is not reached by the
+example sources, so it is not part of the profiled `delay-slot` recipe; break on
+it manually.
 
 | Phase / VA | Observation |
 | --- | --- |
@@ -206,23 +218,22 @@ The example remains a cost-3 diagnostic source outside the game build.
 ## Validation
 
 ```sh
-python3 -m unittest discover -s tools/shcdbg -v
-python3 "$PWD/integration.py"
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 port_profile.py verify profiles/5.1r08.json --sdk ~/sdk/shc-v5.1r08-dl
 ```
 
-Sixteen Python tests cover flag handling, input integrity, private restoration,
-phase selection/status, environment isolation and decoded observations.
-Integration runs the real compiler: four recipes, named-map selection, all
-seven phase replays, RVA/range tracing with truncation and original opcode
-restoration, invalid/unhit addresses, and no-debug output identity against
-installed wibo. `verify_upstream.py` records the initial unchanged-upstream
-comparison for the host's frozen input location. The full game build must
-still print `MATCH`; these tools do not modify game code or frozen build files.
+The unit tests cover flag handling, input integrity, private restoration,
+phase selection/status, environment isolation, profile schema and SHA-256
+selection, decoder value locations and decoded observations.
+`tests/test_profiles.py` additionally replays every recipe of every profile
+against each installed `$SHC_SDK_ROOT/shc-v<release>-dl`, live, with the same
+checks as `port_profile.py verify` (byte-identical assembly, valid decoded
+output, every breakpoint hit).
 
 ## Deterministic explanations
 
 ```sh
-export DC_LOCAL=1 PATH="$HOME/dc-tools/bin:$PATH"   # wibo on PATH (Linux x86_64; see README)
+export SDK_PATH=~/sdk/shc-v5.1r08-dl   # explain.py and decision_trace.py require SHC 5.1r08
 python3 explain.py examples/demo.c
 python3 explain.py path/to/job --candidate best.c --format jsonl
 python3 explain.py candidate.c --diagnosis path/to/diagnosis.json --format jsonl
@@ -338,11 +349,10 @@ controlled evaluation or unique-unit success rates.
 ### Verification
 
 ```sh
-python3 -m unittest discover -s tools/tests -p 'test_*explain.py'
-python3 "$PWD/explain_integration.py"
+# explain_integration.py lived in the original Power Stone 2 tree (not shipped here)
 ```
 
-The latter checks the actual worked example and performs a bounded timing smoke
+That script checked the actual worked example and performed a bounded timing smoke
 check on that one example with explanations disabled/enabled. It saves compact
 JSONL, text and timing data under `DC_RESULT_DIR`, removes compiler scratch,
 and does not run a multi-unit or parked-unit evaluation.
@@ -350,8 +360,7 @@ and does not run a multi-unit or parked-unit evaluation.
 ### Pool verification
 
 ```sh
-python3 -m unittest discover -s tools/tests -p 'test_pool_tools.py'
-python3 "$PWD/pool_integration.py"
+# pool_integration.py lived in the original Power Stone 2 tree (not shipped here)
 ```
 
 This compiles numeric width/order/padding and range controls and checks every
@@ -368,16 +377,16 @@ sizing. Symbolic expression identities that change between passes stay unknown.
 ## Decision traces for FR caches, templates and colouring ordinals (trace4, 2026-11-15)
 
 ```sh
-export DC_LOCAL=1 PATH="$HOME/dc-tools/bin:$PATH"   # wibo on PATH (Linux x86_64; see README)
+export SDK_PATH=~/sdk/shc-v5.1r08-dl   # explain.py and decision_trace.py require SHC 5.1r08
 python3 decision_trace.py cache  control.c [--header H]
 python3 decision_trace.py match  control.c [--header H] [--line N]
 python3 decision_trace.py nodes  candidate.c [--function K] [--want c6,c3,...] [--simulate]
 python3 decision_trace.py hoist  candidate.c [--header H] [--dump]
 python3 decision_trace.py order  candidate.c [--header H] [--line N]
 python3 decision_trace.py place  candidate.c [--header H]
-python3 -m unittest tools/tests/test_trace4_decision_trace.py
-python3 -m unittest tools/tests/test_decision_trace_hoist.py
-python3 -m unittest tools/tests/test_decision_trace_place.py
+python3 -m unittest tests/test_trace4_decision_trace.py
+python3 -m unittest tests/test_decision_trace_hoist.py
+python3 -m unittest tests/test_decision_trace_place.py
 ```
 
 The header defaults to the file's first-line `@unit` header. Each run compiles once under
